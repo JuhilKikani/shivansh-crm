@@ -1,0 +1,61 @@
+.toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:9px; margin-bottom:13px; }
+.toolbar>.field:not(.select) { width:min(240px,100%); } .filter-bar { margin-top:-4px; }
+.tabs .tab { display:inline-flex; align-items:center; gap:5px; } .table-link { color:var(--accent); font-weight:650; }
+.kanban { display:grid; overflow:auto; grid-auto-flow:column; grid-auto-columns:minmax(195px,1fr); gap:10px; padding:0 1px 12px; }
+.kanban-column { background:var(--wash); border:1px solid var(--line); border-radius:10px; padding:10px; min-height:300px; }
+.kanban-column h2 { font-size:13px; } .kanban-column .card-head { margin-bottom:10px; }
+.lead-tile { width:100%; display:grid; gap:6px; text-align:left; padding:10px; margin-bottom:8px; }
+.lead-tile:hover { border-color:var(--accent); } .lead-tile p,.lead-tile small { color:var(--muted); font-size:12px; }
+.lead-tile small { display:flex; gap:4px; align-items:center; } .timeline { padding-left:16px; list-style:disc; color:var(--muted); font-size:13px; }
+.product-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:12px; }
+.product-card { overflow:hidden; } .product-card .card-head { margin:0; } .product-card .stack { gap:9px; }
+.product-image { height:145px; background:var(--accent-soft); color:var(--accent); display:grid; place-items:center; overflow:hidden; }
+.product-image img { width:100%; height:100%; object-fit:cover; }
+.collection-grid { margin-bottom:14px; } .collection-grid .card { display:grid; gap:7px; }
+.collection-grid svg { color:var(--accent); }
+.crm-tabs { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:15px; }
+.crm-tabs button, .toolbar button[aria-pressed] { border:1px solid var(--line); border-radius:8px; padding:7px 11px; }
+.crm-tabs button[data-state=active], .toolbar button[aria-pressed=true] { background:var(--wash); color:var(--accent-strong); border-color:var(--accent-strong); }
+.crm-picker .row > span { overflow-wrap:anywhere; }
+@media(max-width:650px) { .crm-tabs { padding-block:4px; } .crm-tabs button { min-height:36px; } }
+.crm-picker { gap:5px; min-width:12rem; }
+.crm-choices { display:grid; gap:4px; max-height:12rem; overflow:auto; }
+.crm-choices .button { justify-content:flex-start; }
+.training-turn.outgoing { border-inline-start:3px solid var(--accent-strong); }
+.inbox-layout { display:grid; grid-template-columns:minmax(175px,245px) minmax(240px,1.8fr) minmax(180px,.85fr); min-height:610px; }
+.inbox-list,.inbox-profile { min-width:0; } .inbox-list { border-right:1px solid var(--line); } .inbox-profile { border-left:1px solid var(--line); padding:14px; }
+.inbox-profile>h2 { margin-bottom:13px; } .inbox-controls { padding:11px; gap:6px; }
+.thread-row { display:flex; align-items:flex-start; width:100%; text-align:left; padding:10px 8px; gap:6px; border-top:1px solid var(--line); }
+.thread-row:hover,.thread-row.selected { background:var(--wash); }
+.thread-copy { flex:1; min-width:0; display:grid; gap:4px; } .thread-copy strong,.thread-copy small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.thread-copy small,.thread-meta small { font-size:10px; color:var(--muted); } .thread-meta { white-space:nowrap; display:grid; justify-items:end; gap:5px; }
+.thread-meta b { display:grid; place-items:center; width:17px; height:17px; border-radius:50%; background:var(--accent-strong); color:white; font-size:10px; }
+.inbox-thread { display:flex; min-width:0; flex-direction:column; }
+.thread-head { display:flex; align-items:center; gap:7px; min-height:56px; border-bottom:1px solid var(--line); padding:8px; }
+.thread-person { flex:1; min-width:0; } .thread-person strong,.thread-person small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.thread-person small { display:flex; align-items:center; gap:3px; color:var(--muted); font-size:11px; }
+.messages { display:flex; flex-direction:column; gap:11px; padding:14px; flex:1; max-height:400px; overflow:auto; }
+.message { display:grid; gap:3px; justify-items:start; max-width:85%; overflow-wrap:anywhere; } .message.outgoing { align-self:flex-end; justify-items:end; }
+.bubble { background:var(--wash); border-radius:10px; padding:9px; } .outgoing .bubble { background:var(--accent-soft); }
+.message small { color:var(--muted); font-size:10px; }
+.attachment { display:flex; align-items:center; gap:5px; color:var(--accent); font-weight:650; font-size:12px; padding:5px; }
+.attachment-preview { display:grid; place-items:center; gap:8px; background:var(--wash); color:var(--muted); min-height:130px; border-radius:8px; }
+.composer { padding:10px; border-top:1px solid var(--line); } .composer form { gap:4px; } .composer textarea { min-height:55px; }
+.composer-actions { display:flex; gap:4px; flex-wrap:wrap; } .composer-actions .primary { margin-left:auto; }
+.draft-preview { background:var(--accent-soft); padding:8px; border-radius:8px; margin-bottom:8px; display:grid; gap:5px; font-size:12px; }
+.draft-preview .row { color:var(--accent); } .draft-preview .button { justify-self:start; min-height:26px; padding:3px 7px; }
+.detail-list { display:grid; gap:7px; } .detail-list dt { color:var(--muted); font-size:11px; } .detail-list dd { font-size:13px; overflow-wrap:anywhere; }
+.button.back-to-list,.button.profile-toggle { display:none; }
+@media(max-width:1120px){ .crm-tabs { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:15px; }
+.crm-tabs button, .toolbar button[aria-pressed] { border:1px solid var(--line); border-radius:8px; padding:7px 11px; }
+.crm-tabs button[data-state=active], .toolbar button[aria-pressed=true] { background:var(--wash); color:var(--accent-strong); border-color:var(--accent-strong); }
+.crm-picker .row > span { overflow-wrap:anywhere; }
+@media(max-width:650px) { .crm-tabs { padding-block:4px; } .crm-tabs button { min-height:36px; } }
+.crm-picker { gap:5px; min-width:12rem; }
+.crm-choices { display:grid; gap:4px; max-height:12rem; overflow:auto; }
+.crm-choices .button { justify-content:flex-start; }
+.training-turn.outgoing { border-inline-start:3px solid var(--accent-strong); }
+.inbox-layout { grid-template-columns:minmax(190px,.8fr) minmax(260px,1.4fr); } .inbox-profile{display:none;} .button.profile-toggle{display:inline-flex;} }
+@media(max-width:650px){ .inbox-layout{display:block;min-height:500px;} .inbox-list{border:0;} .phone-list .inbox-thread,.phone-thread .inbox-list{display:none;} .inbox-thread{min-height:500px;} .button.back-to-list{display:inline-flex;} .thread-head>.avatar{display:none;} }
+
+@media(max-width:800px) { input.field, textarea.field { font-size:16px; } }

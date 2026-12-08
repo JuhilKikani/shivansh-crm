@@ -1,0 +1,32 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function membership(workspace) {
+      return get(/databases/$(database)/documents/workspaces/$(workspace)/users/$(request.auth.uid)).data;
+    }
+    function activeCompany(workspace) {
+      return exists(/databases/$(database)/documents/workspaces/$(workspace))
+        && get(/databases/$(database)/documents/workspaces/$(workspace)).data.get("status", "active") != "archived";
+    }
+    function staff(workspace) {
+      return request.auth != null && activeCompany(workspace) && membership(workspace).status == 'active'
+        && membership(workspace).role in ['admin', 'sales_manager', 'sales_executive'];
+    }
+    function canReadThread(workspace, data) {
+      return staff(workspace) && (
+        membership(workspace).role in ['admin', 'sales_manager'] || data.assignedTo == request.auth.uid
+      );
+    }
+    match /workspaces/{workspace} {
+      match /conversations/{thread} {
+        allow read: if canReadThread(workspace, resource.data);
+        match /messages/{message} {
+          allow read: if canReadThread(workspace, get(/databases/$(database)/documents/workspaces/$(workspace)/conversations/$(thread)).data);
+        }
+      }
+      match /notifications/{notification} {
+        allow read: if staff(workspace) && resource.data.recipientId == request.auth.uid;
+      }
+    }
+  }
+}

@@ -1,0 +1,79 @@
+import { notFound } from "next/navigation";
+import { DemoFollowUps } from "@/features/crm-followups";
+import { FirebaseCrm } from "@/features/firebase-crm";
+import { DatabaseHealth } from "@/features/database-health";
+import { storageEnabled } from "@/lib/firebase/storage-config";
+import { adminContext } from "@/lib/firebase/admin";
+import { schemas } from "@/lib/crm/resources";
+import { AiProviders, Playground, Training } from "@/features/ai";
+import { Dashboard } from "@/features/dashboard";
+import { Inbox } from "@/features/inbox";
+import { Leads } from "@/features/leads";
+import { Products } from "@/features/products";
+import { AutomationPreferences, Auxiliary, InstagramSettings, OfflineComments } from "@/features/settings";
+
+import { requireStaff, requireWorkspace, sessionUid } from "@/lib/firebase/session";
+import { listMemberships } from "@/lib/firebase/workspaces";
+import { editableCompany } from "@/lib/firebase/company-repository";
+import { companyProfile } from "@/lib/crm/company";
+import { CompanyProfilePage, ManageCompanies } from "@/features/companies";
+import { WorkspaceLink } from "@/components/workspace-links";
+import { redirect } from "next/navigation";
+import { navItems } from "@/lib/navigation";
+
+export type SectionQuery = { thread?: string; id?: string; assigned?: string };
+
+export async function WorkspacePage({ section, workspace, searchParams }: { section: string; workspace?: string; searchParams: Promise<SectionQuery> }) {
+  if (section === "companies" && workspace) {
+    const memberships = await listMemberships(await sessionUid());
+    if (!memberships.find(member => member.staff.workspace === workspace)?.staff.owner) redirect("/unauthorized");
+    return <ManageCompanies active={workspace} companies={memberships.map(member => ({ ...member.summary, role: member.staff.role,
+      revision: Number(member.company.get("companyRevision") ?? 0) }))} />;
+  }
+  const item = navItems.find(entry => entry.id === section);
+  if (!item) notFound();
+  const staff = await requireStaff(item.access, workspace);
+  if (!staff.demo && workspace) {
+    if (section === "company-profile") {
+      const member = await requireWorkspace(workspace);
+      const settings = await member.root.collection("settings").doc("workspace").get();
+      return <CompanyProfilePage profile={editableCompany(member, settings.get("timezone"))} workspace={workspace} revision={Number(member.company.get("companyRevision") ?? 0)} />;
+    }
+    if (section === "comments") return <OfflineComments />;
+    if (section === "playground") return <Playground />;
+    const { id, thread, assigned } = await searchParams;
+    const { db, projectId, emulator } = adminContext();
+    if (section === "integrations") return <><InstagramSettings cloud /><DatabaseHealth staff={staff} projectId={projectId} emulator={emulator} storage={storageEnabled()} /></>;
+    const settings = await db.doc("workspaces/" + staff.workspace + "/settings/workspace").get();
+    if (section === "ai-providers" || section === "automations") {
+      const config = Object.fromEntries(Object.keys(schemas.settings.shape).filter(key => settings.get(key) !== undefined).map(key => [key, settings.get(key)]));
+      const preferences = settings.exists ? { ...config, id: settings.id, revision: Number(settings.get("revision") ?? 0) } : null;
+      return section === "ai-providers" ? <AiProviders preferences={preferences} /> : <AutomationPreferences preferences={preferences} />;
+    }
+    const value = settings.get("timezone");
+    const zone = schemas.settings.shape.timezone.safeParse(value);
+    return <>{section === "settings" && <><WorkspaceLink className="button outline" href="/company-profile">Company Profile</WorkspaceLink><DatabaseHealth staff={staff} projectId={projectId} emulator={emulator} storage={storageEnabled()} /></>}<FirebaseCrm section={section} role={staff.role} zone={zone.success ? zone.data : "Asia/Kolkata"} assigned={typeof assigned === "string" ? assigned : undefined} recordId={typeof id === "string" ? id : typeof thread === "string" ? thread : undefined} storage={storageEnabled()} /></>;
+  }
+
+  switch (section) {
+    case "company-profile": return <CompanyProfilePage profile={companyProfile.parse({ name: "Demo Company", slug: "demo-company" })} workspace="demo" revision={0} demo />;
+    case "settings": return <><DatabaseHealth staff={staff} /><Auxiliary page={section} /></>;
+    case "dashboard": return <Dashboard />;
+    case "analytics": return <Dashboard analytics />;
+    case "inbox": {
+      const { thread } = await searchParams;
+      return <Inbox initialThread={typeof thread === "string" ? thread : undefined} />;
+    }
+    case "leads": return <Leads />;
+    case "followups": return <DemoFollowUps />;
+    case "products": return <Products />;
+    case "catalogues": return <Products catalogueOnly />;
+    case "training": return <Training />;
+    case "knowledge": return <Training knowledge />;
+    case "playground": return <Playground />;
+    case "ai-providers": return <AiProviders />;
+    case "comments": return <OfflineComments demo />;
+    case "integrations": return <InstagramSettings />;
+    default: return <Auxiliary page={section} />;
+  }
+}

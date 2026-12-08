@@ -1,0 +1,5 @@
+﻿# Phase 3B Facebook integration
+
+Confirm Page ownership, token lifecycle, Page permissions and review requirements for Messenger and Page comments. Route by verified Page ID, using Page-scoped customer identity. Plan Page feed and Messenger message subscriptions, cursor reconciliation, delivery state and eligible manual replies. Verify the available history, attachment and reply operations before exposing controls. [Page webhooks and permission requirements](https://developers.facebook.com/docs/graph-api/webhooks/getting-started/webhooks-for-pages/).
+
+Enforce the documented standard messaging window and applicable approved exceptions immediately before a send. Resolve private comment replies from verified provider comment IDs. Test wrong-Page events, webhook retries, deleted or inaccessible comments, closed messaging windows and revoked access with synthetic fixtures. [Messenger send policy and recipient identity](https://developers.facebook.com/docs/messenger-platform/send-messages/).
