@@ -6,7 +6,8 @@ import { Instagram, Plug, ShieldCheck, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { Badge, Button, Card, DataTable, Empty, Field, Input, Modal } from "@/components/ui/primitives";
 import { languages, schemas, type CrmRow } from "@/lib/crm/resources";
-import { changeCrm } from "./crm-client";
+import { changeCrm, convertInstagramLead, sendInstagramReply } from "./crm-client";
+import { useWorkspaceHref } from "@/components/workspace-links";
 import { mockInstagram } from "@/lib/integrations/mock";
 import { useDemoStore } from "./demo-store";
 import { PageHead } from "./shared";
@@ -36,26 +37,65 @@ export function InstagramSettings({ cloud = false }: { cloud?: boolean }) {
   </>;
 }
 
-export type PublicComment = { id: string; name: string; platform: string; media: string; text: string; status: string };
+export type PublicComment = { id: string; name: string; platform: string; media: string; text: string; status: string; account?: string; mediaId?: string; time?: string; parent?: string; privateEligible?: boolean };
 
-export function OfflineComments({ demo = false, comments = [] }: { demo?: boolean; comments?: PublicComment[] }) {
+export function OfflineComments({ demo = false, comments = [], instagramReplies = false, instagramLeads = false }: { demo?: boolean; comments?: PublicComment[]; instagramReplies?: boolean; instagramLeads?: boolean }) {
   const [media, setMedia] = useState("All media");
   const [status, setStatus] = useState("All statuses");
   const [platform, setPlatform] = useState("All platforms");
-  const rows = (demo ? [
+  const [account, setAccount] = useState("");
+  const rowsWithAccounts = [...new Set(comments.flatMap(row => row.account ? [row.account] : []))];
+  const rows = (demo ? ([
     { id: "demo-1", name: "Diya Patel", platform: "Instagram", media: "Reels", text: "Can you embroider a logo?", status: "Lead opportunity" },
     { id: "demo-2", name: "Kabir Joshi", platform: "Instagram", media: "Posts", text: "Catalogue share kar do please.", status: "Unreplied" },
-  ] : comments).filter(row => (platform === "All platforms" || platform === row.platform) && (media === "All media" || media === row.media)
+  ] satisfies PublicComment[]) : comments).filter(row => (!account || ("account" in row && account === row.account)) && (platform === "All platforms" || platform === row.platform) && (media === "All media" || media === row.media)
     && (status === "All statuses" || status === row.status || (status === "Unreplied" && row.status === "Lead opportunity")));
-  return <><PageHead title="Social Comments" description="Review public comments when a supported account is connected."><Badge tone="amber">{demo ? "Demo Mode" : comments.length ? "Read only" : "Not Connected"}</Badge></PageHead>
+  return <><PageHead title="Social Comments" description="Review public comments when a supported account is connected."><Badge tone="amber">{demo ? "Demo Mode" : comments.length ? "Synchronized" : "Not Connected"}</Badge></PageHead>
     <div className="toolbar">
       <label>Platform <select className="field" value={platform} onChange={event => setPlatform(event.target.value)}>{["All platforms", "Instagram", "Facebook", "YouTube"].map(item => <option key={item}>{item}</option>)}</select></label>
       <label>Media <select className="field" value={media} onChange={event => setMedia(event.target.value)}>{["All media", "Posts", "Reels", "Shorts", "Videos"].map(item => <option key={item}>{item}</option>)}</select></label>
+      {rowsWithAccounts.length > 0 && <label>Account <select className="field" value={account} onChange={event => setAccount(event.target.value)}><option value="">All accounts</option>{rowsWithAccounts.map(name => <option key={name}>{name}</option>)}</select></label>}
       <label>Reply status <select className="field" value={status} onChange={event => setStatus(event.target.value)}>{["All statuses", "Replied", "Unreplied", "Lead opportunity"].map(item => <option key={item}>{item}</option>)}</select></label>
     </div>
-    <Card>{rows.length ? <DataTable headings={["Customer", "Platform", "Media", "Comment", "Status"]}>{rows.map(row => <tr key={row.id}><td>{row.name}</td><td>{row.platform}{demo ? " sample" : ""}</td><td>{row.media}</td><td>{row.text}</td><td>{row.status}</td></tr>)}</DataTable>
+    <Card>{rows.length ? <DataTable headings={["Customer", "Platform", "Media", "Comment", "Status"]}>{rows.map(row => <tr key={row.id}><td>{row.name}</td><td>{row.platform}{demo ? " sample" : ""}</td><td>{row.media}{"mediaId" in row && row.mediaId && <small> ? {row.mediaId}</small>}</td><td>{row.text}
+        {"time" in row && row.time && <span className="small muted"> ? {row.time}</span>}
+        {"parent" in row && row.parent && <span className="small muted"> ? Reply to {row.parent}</span>}
+        {!demo && row.platform === "Instagram" && (instagramReplies || instagramLeads) && <InstagramCommentControls row={row} canReply={instagramReplies} canLead={instagramLeads} />}</td>
+        <td>{row.status}{"account" in row && row.account && <span className="small muted"> ? {row.account}</span>}</td></tr>)}</DataTable>
       : <Empty title={comments.length ? "No matching comments" : "No synchronized comments"} description={comments.length ? "Change the filters to see more comments." : "Comments, attribution and reply status will appear after a supported account is connected."} />}</Card>
   </>;
+}
+
+function InstagramCommentControls({ row, canReply, canLead }: { row: PublicComment; canReply: boolean; canLead: boolean }) {
+  const path = useWorkspaceHref();
+  const [text, setText] = useState("");
+  const [message, setMessage] = useState("");
+  const [key, setKey] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function reply(type: "replyPublic" | "privateCommentReply") {
+    if (!text.trim() || busy) return;
+    setBusy(true); setMessage("");
+    const requestId = key || crypto.randomUUID();
+    setKey(requestId);
+    try {
+      const result = await sendInstagramReply({ type, resource: row.id, key: requestId, text });
+      setMessage(result.message);
+      if (result.message === "Instagram accepted the reply.") { setText(""); setKey(""); }
+    } catch { setMessage("Could not complete the Instagram action."); } finally { setBusy(false); }
+  }
+  return <div className="stack">
+    {canReply && <><input className="field" aria-label="Instagram comment reply" maxLength={1000}
+      value={text} disabled={busy} onChange={event => { setText(event.target.value); setKey(""); }} />
+      <div className="row wrap"><Button disabled={busy || !text.trim()} onClick={() => void reply("replyPublic")}>Reply publicly</Button>
+        <Button disabled={busy || !text.trim() || !row.privateEligible} onClick={() => void reply("privateCommentReply")}>Reply privately</Button></div>
+      {!row.privateEligible && <p className="small muted">Private reply requires a verified eligible comment timestamp.</p>}</>}
+    {canLead && <Button disabled={busy} onClick={async () => {
+      setBusy(true); setMessage("");
+      try { const lead = await convertInstagramLead("comment", row.id); window.location.assign(path("/leads?id=" + lead.id)); }
+      catch (error) { setMessage(error instanceof Error ? error.message : "Lead creation failed."); } finally { setBusy(false); }
+    }}>Create lead</Button>}
+    {message && <p role="status">{message}</p>}
+  </div>;
 }
 
 export function AutomationPreferences({ preferences }: { preferences?: CrmRow | null }) {

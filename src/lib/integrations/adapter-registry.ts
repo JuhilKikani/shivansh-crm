@@ -1,5 +1,5 @@
 import "server-only";
-import { plannedCapabilities, type ChannelAdapter, type Platform, type Capability, type ConnectedAccount } from "./channels";
+import { plannedCapabilities, type ChannelAdapter, type Platform, type Capability, type ConnectedAccount, type NormalizedEvent } from "./channels";
 
 export class IntegrationError extends Error {
   constructor(readonly code: "unsupported" | "not_configured" | "permission_required" | "unavailable") {
@@ -19,7 +19,7 @@ export interface IntegrationAdapter extends ChannelAdapter {
   complete?(code: string, verifier?: string): Promise<{ externalId: string; permissions: string[] }>;
   refresh?(account: ConnectedAccount): Promise<void>;
   disconnect?(account: ConnectedAccount): Promise<void>;
-  syncPage?(account: ConnectedAccount, cursor: string | null): Promise<{ body: Uint8Array; headers: Headers; next: string | null; retryAt?: number }>;
+  syncPage?(account: ConnectedAccount, cursor: string | null): Promise<({ body: Uint8Array; headers: Headers } | { events: NormalizedEvent[] }) & { next: string | null; retryAt?: number }>;
 }
 export class AdapterRegistry {
   private readonly adapters = new Map<Platform, IntegrationAdapter>();

@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import { DemoFollowUps } from "@/features/crm-followups";
 import { FirebaseCrm } from "@/features/firebase-crm";
 import { IntegrationOperations } from "@/features/integration-operations";
+import { InstagramConnection } from "@/features/instagram-connection";
+import { instagramConfig } from "@/lib/integrations/instagram/config";
 import { DatabaseHealth } from "@/features/database-health";
 import { storageEnabled } from "@/lib/firebase/storage-config";
 import { adminContext } from "@/lib/firebase/admin";
@@ -23,7 +25,7 @@ import { WorkspaceLink } from "@/components/workspace-links";
 import { redirect } from "next/navigation";
 import { navItems } from "@/lib/navigation";
 
-export type SectionQuery = { thread?: string; id?: string; assigned?: string };
+export type SectionQuery = { thread?: string; id?: string; assigned?: string; instagramDraft?: string };
 
 export async function WorkspacePage({ section, workspace, searchParams }: { section: string; workspace?: string; searchParams: Promise<SectionQuery> }) {
   if (section === "companies" && workspace) {
@@ -43,9 +45,11 @@ export async function WorkspacePage({ section, workspace, searchParams }: { sect
     }
     if (section === "comments") {
       const { root } = await requireWorkspace(workspace);
-      const latest = await root.collection("socialComments").orderBy("createdAt", "desc").limit(50).get();
+      const [latest, accounts] = await Promise.all([root.collection("socialComments").orderBy("createdAt", "desc").limit(50).get(),
+        root.collection("socialAccounts").limit(50).get()]);
+      const accountNames = new Map(accounts.docs.map(doc => [doc.id, String(doc.get("username") || doc.get("name") || doc.id)]));
       const media = { post: "Posts", reel: "Reels", short: "Shorts", video: "Videos", other: "Other" };
-      return <OfflineComments comments={latest.docs.flatMap(doc => {
+      return <OfflineComments instagramReplies={staff.role !== "sales_executive" && Boolean(instagramConfig()?.outboundEnabled)} instagramLeads={staff.role !== "sales_executive"} comments={latest.docs.flatMap(doc => {
         const stored = doc.data();
         if (stored.deleted) return [];
         const fields = Object.fromEntries(Object.keys(normalizedComment.shape).filter(key => key in stored).map(key => [key, stored[key]]));
@@ -53,13 +57,15 @@ export async function WorkspacePage({ section, workspace, searchParams }: { sect
         if (!comment.success || comment.data.workspaceId !== workspace) return [];
         const value = comment.data;
         return [{ id: doc.id, name: value.displayName || value.username || "Channel customer", platform: channelNames[value.platform],
-          media: media[value.mediaType], text: value.text, status: value.replyStatus === "replied" ? "Replied" : "Unreplied" }];
+          media: media[value.mediaType], text: value.text, account: accountNames.get(value.accountId), mediaId: value.mediaId,
+          time: value.occurredAt, parent: value.parentCommentId, privateEligible: typeof stored.providerCreatedAt === "string" &&
+            ["reel", "post"].includes(value.mediaType) && Date.parse(stored.providerCreatedAt) + 7 * 86400000 > latest.readTime.toMillis(), status: value.replyStatus === "replied" ? "Replied" : "Unreplied" }];
       })} />;
     }
     if (section === "playground") return <Playground />;
-    const { id, thread, assigned } = await searchParams;
+    const { id, thread, assigned, instagramDraft } = await searchParams;
     const { db, projectId, emulator } = adminContext();
-    if (section === "integrations") return <><InstagramSettings cloud /><IntegrationOperations workspace={workspace} /><DatabaseHealth staff={staff} projectId={projectId} emulator={emulator} storage={storageEnabled()} /></>;
+    if (section === "integrations") return <><InstagramSettings cloud /><InstagramConnection workspace={workspace} draftId={typeof instagramDraft === 'string' ? instagramDraft : undefined} /><IntegrationOperations workspace={workspace} /><DatabaseHealth staff={staff} projectId={projectId} emulator={emulator} storage={storageEnabled()} /></>;
     const settings = await db.doc("workspaces/" + staff.workspace + "/settings/workspace").get();
     if (section === "ai-providers" || section === "automations") {
       const config = Object.fromEntries(Object.keys(schemas.settings.shape).filter(key => settings.get(key) !== undefined).map(key => [key, settings.get(key)]));

@@ -30,11 +30,12 @@ export const accountRecord = z.object({
   ...route, externalAccountId: externalId, name: z.string().trim().min(1).max(240), username: z.string().max(240).optional(),
   accountType: z.string().max(80).optional(), permissions: z.array(z.string().max(180)).max(100).default([]),
   status: z.enum(["disconnected", "connected", "expired", "error"]).default("disconnected"),
+  providerBusinessId: externalId.optional(), providerConfigId: externalId.optional(),
   providerNamespace: externalId.optional(), connectionRevision: z.number().int().positive().optional(),
   connectedBy: internalAccountId.optional(), connectedAt: instant.optional(), revokedAt: instant.optional(),
   profileUrl: z.url({ protocol: /^https$/ }).optional(), automationEnabled: z.boolean().optional(), rateLimitedUntil: z.number().nonnegative().optional(),
   credentialRef: z.string().max(500).optional(), expiresAt: instant.optional(), lastSyncAt: instant.optional(),
-  lastEventAt: instant.optional(), lastSuccessAt: instant.optional(), errorCode: z.string().max(100).optional(),
+  lastEventAt: instant.optional(), lastSuccessAt: instant.optional(), lastRefreshAt: instant.optional(), webhookSubscribedAt: instant.optional(), errorCode: z.string().max(100).optional(),
   enabledCapabilities: z.array(z.enum(capabilities)).max(capabilities.length).default([]),
 }).strict();
 export type ConnectedAccount = z.output<typeof accountRecord>;

@@ -25,12 +25,13 @@ export class CredentialVault {
       tx.set(secret, { envelope, revision: expectedRevision + 1, expiresAt, connectionRevision: parsed.data.connectionRevision ?? 0 });
     });
   }
-  async read(context: CredentialContext) {
+  async read(context: CredentialContext, connectionRevision?: number) {
     const { root, account, secret } = this.refs(context);
     const [workspace, current, saved] = await this.db.getAll(root, account, secret);
     if (!workspace.exists || workspace.get("status") === "archived" || current.get("revokedAt") || current.get("status") !== "connected" ||
       current.get("platform") !== context.platform || current.get("workspaceId") !== context.workspace ||
       current.get("accountId") !== context.account || !saved.exists || saved.get("connectionRevision") !== (current.get("connectionRevision") ?? 0) ||
+      (connectionRevision !== undefined && current.get("connectionRevision") !== connectionRevision) ||
       (saved.get("expiresAt") !== null && saved.get("expiresAt") <= Date.now())) throw Error("Credential unavailable.");
     return openCredential(saved.get("envelope"), context, this.keys);
   }

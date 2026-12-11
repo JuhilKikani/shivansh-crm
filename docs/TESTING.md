@@ -66,3 +66,7 @@ Final acceptance added coverage for direct conversation, message and notificatio
 ## Phase 3 integration checks
 
 `npm test` exercises credential envelopes, signature checks and streamed request limits. `npm run test:rules` includes signed fixture ingestion and durable projection, same-identity company isolation, expired lease recovery, resumable sync, vault revocation, takeover, emergency stop and simulated outbound ambiguity. Set `CRM_FIREBASE_BROWSER=1` and `CRM_PHASE23_BROWSER=1` for authenticated desktop and mobile CRM regression under `npm run test:crm:links`. See the [implementation report](PHASE_3_IMPLEMENTATION_REPORT.md) for actual results.
+
+## Phase 3A
+
+The Instagram unit suite exercises official endpoint construction with an injected transport, raw signature checks, echo versus customer direction, comments, safe attachment metadata and policy windows. The emulator suite tests cross-company account claims, draft confirmation, credential revocation and durable ambiguous outcomes. Run the existing authenticated desktop and mobile workflows with Instagram disabled. See the [Phase 3A report](PHASE_3A_IMPLEMENTATION_REPORT.md).

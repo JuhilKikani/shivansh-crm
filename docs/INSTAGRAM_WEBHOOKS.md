@@ -1,0 +1,5 @@
+# Instagram webhooks
+
+The verification endpoint checks the exact subscription challenge. POST validates the raw body using the Instagram application secret. Ingestion resolves the professional account through the global routing registry. A recent worker heartbeat is required before a live delivery is accepted. The event engine writes jobs durably before a success status and rechecks company and connection revision before projection.
+
+The adapter recognizes documented message, seen and public comment shapes, including wrapped message values and numeric-string timestamps, keeps echoes separate from incoming enquiries, and stores attachment types without provider URLs. Comment notification time alone cannot start a private-reply window. Use authorized comment synchronization for the creation timestamp. Test account-level subscription fields in Meta's dashboard before enabling real deliveries. [Meta webhook verification](https://developers.facebook.com/docs/graph-api/webhooks/getting-started/) ? [Instagram webhook reference](https://developers.facebook.com/docs/graph-api/webhooks/reference/instagram/)

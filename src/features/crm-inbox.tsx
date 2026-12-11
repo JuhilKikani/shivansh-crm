@@ -10,7 +10,7 @@ import { startCrmRead } from "@/lib/crm/read-request";
 import { initialCategories, type CrmRow } from "@/lib/crm/resources";
 import type { CatalogueShare } from "@/lib/crm/catalogue-links";
 import type { Page } from "@/lib/firebase/repositories";
-import { changeCrm, getCrm } from "./crm-client";
+import { changeCrm, getCrm, sendInstagramReply, convertInstagramLead } from "./crm-client";
 import { CrmEditor } from "./crm-editor";
 import { fields, formatDate } from "./crm-fields";
 import { crmName, CrmReferences } from "./crm-relations";
@@ -31,10 +31,10 @@ export function CrmInbox({ role, zone, recordId }: { role: Role; zone: string; r
   const [search, setSearch] = useState("");
   const [channel, setChannel] = useState("All channels");
   const [list, setList] = useState<{ page?: Page<CrmRow>; error?: string }>();
-  const [accounts, setAccounts] = useState<{ id: string; name: string }[]>([]);
+  const [accounts, setAccounts] = useState<{ id: string; name: string; manualReply?: boolean }[]>([]);
   const [account, setAccount] = useState("");
   useEffect(() => startCrmRead(async signal => {
-    const rows = await getCrm<{ id: string; name: string }[]>("connected-accounts", new URLSearchParams(), signal);
+    const rows = await getCrm<{ id: string; name: string; manualReply?: boolean }[]>("connected-accounts", new URLSearchParams(), signal);
     if (!signal.aborted) setAccounts(rows);
   }, error => setList({ error: errorText(error) })), []);
   const [mode, setMode] = useState("All modes");
@@ -88,18 +88,20 @@ export function CrmInbox({ role, zone, recordId }: { role: Role; zone: string; r
         </button>)}
         <div className="row wrap inbox-controls">{cursor && <Button onClick={() => setCursor("")}>First page</Button>}{list?.page?.nextCursor && <Button onClick={() => setCursor(list.page?.nextCursor ?? "")}>Next page</Button>}</div>
       </section>
-      {thread ? <Thread key={thread.id} record={thread} role={role} zone={zone} onBack={() => setSelected("")} refresh={refresh} edit={() => setEditor({ row: thread })} /> : <div className="inbox-thread">{selected && <Button className="back-to-list" onClick={() => setSelected("")}>Back to conversations</Button>}<Empty title="Select a conversation" description="Messages and customer details open here." /></div>}
+      {thread ? <Thread key={thread.id} record={thread} instagramReply={accounts.some(account => account.id === thread.accountId && account.manualReply)} role={role} zone={zone} onBack={() => setSelected("")} refresh={refresh} edit={() => setEditor({ row: thread })} /> : <div className="inbox-thread">{selected && <Button className="back-to-list" onClick={() => setSelected("")}>Back to conversations</Button>}<Empty title="Select a conversation" description="Messages and customer details open here." /></div>}
     </Card>
     {editor && <CrmEditor resource="conversations" original={editor.row} options={{}} zone={zone} assignment={role !== "sales_executive"} onClose={() => setEditor(undefined)} onSaved={() => { setEditor(undefined); refresh(); }} />}
   </>;
 }
 
-function Thread({ record, role, zone, onBack, refresh, edit }: { record: CrmRow; role: Role; zone: string; onBack: () => void; refresh: () => void; edit: () => void }) {
+function Thread({ record, instagramReply, role, zone, onBack, refresh, edit }: { record: CrmRow; instagramReply: boolean; role: Role; zone: string; onBack: () => void; refresh: () => void; edit: () => void }) {
   const path = useWorkspaceHref();
   const [view, setView] = useState<"messages" | "notes">("messages");
   const [entries, setEntries] = useState<{ view: string; page?: Page<CrmRow>; error?: string }>();
   const [context, setContext] = useState<{ customer?: CrmRow; leads?: CrmRow[]; tasks?: CrmRow[]; error?: string }>();
   const [body, setBody] = useState("");
+  const [selectedCatalogue, setSelectedCatalogue] = useState<CatalogueShare>();
+  const [sendStatus, setSendStatus] = useState("");
   const [requestKey, setRequestKey] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -108,6 +110,7 @@ function Thread({ record, role, zone, onBack, refresh, edit }: { record: CrmRow;
   const id = record.id;
   const channel = channels.find(channel => channel === record.channel) ?? "internal";
   const internal = channel === "internal";
+  const externalReply = channel === "instagram" && instagramReply && view === "messages";
   const customerId = String(record.customerId ?? "");
   useEffect(() => startCrmRead(async signal => {
     const page = await getCrm("conversations", new URLSearchParams({ id, kind: view }), signal);
@@ -145,6 +148,11 @@ function Thread({ record, role, zone, onBack, refresh, edit }: { record: CrmRow;
     {context?.error && <p role="alert">{context.error}</p>}
     <h3>Related leads and follow-ups</h3>
     {(["leads", "tasks"] as const).flatMap(group => (context?.[group] ?? []).slice(0, 5).map(row => <a className="table-link" key={row.id} href={path((group === "leads" ? "/leads" : "/followups") + "?id=" + row.id)}>{crmName(row)}</a>))}
+    {channel === "instagram" && <Button disabled={busy} onClick={async () => {
+      setBusy(true); setError("");
+      try { const lead = await convertInstagramLead("conversation", id); window.location.assign(path("/leads?id=" + lead.id)); }
+      catch (error) { setError(errorText(error)); } finally { setBusy(false); }
+    }}>Create lead from Instagram</Button>}
     {context?.customer && <a className="table-link" href={path("/customers?id=" + customerId)}>Open customer profile</a>}
   </div>;
   return <>
@@ -176,31 +184,40 @@ function Thread({ record, role, zone, onBack, refresh, edit }: { record: CrmRow;
         <div className="row wrap">
           <Button aria-pressed={view === "messages"} disabled={busy} onClick={() => { setView("messages"); setBody(""); setRequestKey(""); }}>Messages</Button>
           <Button aria-pressed={view === "notes"} disabled={busy} onClick={() => { setView("notes"); setBody(""); setRequestKey(""); }}><StickyNote size={15} /> Notes</Button>
-          <Button disabled={!internal && view !== "notes"} onClick={() => setDialog("catalogue")}><Package size={15} /> Catalogue</Button>
+          <Button disabled={!internal && !externalReply && view !== "notes"} onClick={() => setDialog("catalogue")}><Package size={15} /> Catalogue</Button>
         </div>
         {record.mode !== "Human Manual" && <p className="muted small">AI draft generation is unavailable. You can write an internal draft here.</p>}
-        {!internal && view === "messages" && <p className="muted small">{channelAvailability(channel, "sendPrivate")}</p>}
-        {!record.archived && (internal || view === "notes") && <form className="stack" onSubmit={async event => {
-          event.preventDefault(); if (!body.trim() || busy) return;
+        {!internal && !externalReply && view === "messages" && <p className="muted small">{channelAvailability(channel, "sendPrivate")}</p>}
+        {!record.archived && (internal || externalReply || view === "notes") && <form className="stack" onSubmit={async event => {
+          event.preventDefault(); if ((!body.trim() && !(externalReply && selectedCatalogue)) || busy) return;
           setBusy(true); setError("");
           const key = requestKey || crypto.randomUUID(); setRequestKey(key);
-          try { await changeCrm("conversations", { action: view, id, key, text: body }); setBody(""); setRequestKey(""); setReload(value => value + 1); refresh(); }
+          try {
+            if (externalReply) {
+              const result = await sendInstagramReply({ type: "sendPrivate", resource: id, key, text: body, catalogue: selectedCatalogue?.id });
+              setSendStatus(result.message);
+              if (result.message !== "Instagram accepted the reply.") return;
+            } else await changeCrm("conversations", { action: view, id, key, text: body });
+            setBody(""); setSelectedCatalogue(undefined); setRequestKey(""); setReload(value => value + 1); refresh();
+          }
           catch (cause) { setError(errorText(cause)); }
           finally { setBusy(false); }
         }}><textarea className="field" aria-label={view === "notes" ? "Internal note" : "Message composer"} maxLength={6000} value={body} disabled={busy} onChange={event => { setBody(event.target.value); setRequestKey(""); }} />
-          <div><Button type="submit" variant="primary" disabled={busy || !body.trim()}>{view === "notes" ? "Save internal note" : "Save internal message"}</Button></div>
+          {externalReply && selectedCatalogue && <p className="small">Catalogue: {selectedCatalogue.url} <Button type="button" onClick={() => { setSelectedCatalogue(undefined); setRequestKey(""); }}>Remove</Button></p>}
+          <div><Button type="submit" variant="primary" disabled={busy || (!body.trim() && !(externalReply && selectedCatalogue))}>{view === "notes" ? "Save internal note" : externalReply ? "Send Instagram reply" : "Save internal message"}</Button></div>
         </form>}
+        {sendStatus && externalReply && <p role="status">{sendStatus}</p>}
         {error && <p role="alert">{error}</p>}
       </div>
     </section>
     <aside className="inbox-profile"><h2>Customer profile</h2>{profile}</aside>
     {dialog && <Modal open onOpenChange={open => { if (!open) setDialog(null); }} title={dialog === "profile" ? "Customer profile" : "Choose an approved catalogue"} description={dialog === "profile" ? "Customer information and related work" : "Add the link to the internal composer."}>
-      {dialog === "profile" ? profile : <CataloguePicker onChoose={url => { if (internal) setView("messages"); setBody(value => value ? value + "\n" + url : url); setRequestKey(""); setDialog(null); }} />}
+      {dialog === "profile" ? profile : <CataloguePicker onChoose={item => { if (externalReply) setSelectedCatalogue(item); else { if (internal) setView("messages"); setBody(value => value ? value + "\n" + item.url : item.url); } setRequestKey(""); setDialog(null); }} />}
     </Modal>}
   </>;
 }
 
-function CataloguePicker({ onChoose }: { onChoose: (url: string) => void }) {
+function CataloguePicker({ onChoose }: { onChoose: (item: CatalogueShare) => void }) {
   const [category, setCategory] = useState(initialCategories[0]);
   const [results, setResults] = useState<{ category: string; items?: CatalogueShare[]; error?: string }>();
   useEffect(() => startCrmRead(async signal => {
@@ -208,6 +225,6 @@ function CataloguePicker({ onChoose }: { onChoose: (url: string) => void }) {
     if (!signal.aborted) setResults({ category, items });
   }, cause => setResults({ category, error: errorText(cause) })), [category]);
   return <div className="stack"><Select label="Catalogue category" options={initialCategories} value={category} onChange={setCategory} />
-    {results?.category !== category ? <Skeleton /> : results.error ? <p role="alert">{results.error}</p> : results.items?.length ? results.items.map(item => <Button key={item.id} onClick={() => onChoose(item.url)}>{item.name}</Button>) : <p>No approved catalogue links for this category.</p>}
+    {results?.category !== category ? <Skeleton /> : results.error ? <p role="alert">{results.error}</p> : results.items?.length ? results.items.map(item => <Button key={item.id} onClick={() => onChoose(item)}>{item.name}</Button>) : <p>No approved catalogue links for this category.</p>}
   </div>;
 }

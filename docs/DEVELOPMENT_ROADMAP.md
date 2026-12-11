@@ -34,3 +34,7 @@ The reviewed Firestore rules are deployed and verified. Signed-in cloud isolatio
 ## Phase 3 handoff
 
 Phase 3 builds and tests the shared engine locally. The dedicated [implementation report](PHASE_3_IMPLEMENTATION_REPORT.md) records verification evidence and remaining work. Review that report before opening Phase 3A. Live authorization, approved provider policy, production credentials and runtime are channel-phase prerequisites.
+
+## Phase 3A verification and activation
+
+Local Instagram work proceeds against the approved Phase 3 baseline. Controlled live verification starts with Embro, then Blanks after the first-account checks and owner approval. Stable public HTTPS, access level, owner approvals and privacy requirements are tracked in the [Phase 3A report](PHASE_3A_IMPLEMENTATION_REPORT.md).

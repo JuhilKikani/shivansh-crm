@@ -53,7 +53,7 @@ export function metaChallenge(params: URLSearchParams, expected: string) {
   return challenge;
 }
 export const digest = (value: string) => createHash("sha256").update(value).digest("hex");
-type OAuthBinding = { workspace: string; uid: string; platform: Platform; callback?: string };
+type OAuthBinding = { workspace: string; uid: string; platform: Platform; callback?: string; providerBinding?: string };
 export async function oauthState(db: Firestore, actor: OAuthBinding, consume?: string) {
   const id = consume ?? randomBytes(32).toString("base64url");
   if (!/^[A-Za-z0-9_-]{43}$/.test(id)) throw Error("Invalid authorization state.");
@@ -64,7 +64,7 @@ export async function oauthState(db: Firestore, actor: OAuthBinding, consume?: s
     if (!company.exists || company.get("status") === "archived" || member.get("role") !== "admin" || member.get("status") !== "active") throw Error("Authorization unavailable.");
     if (consume !== undefined) {
       if (!saved.exists || saved.get("expiresAt") <= Date.now() || saved.get("workspace") !== actor.workspace ||
-        saved.get("callback") !== actor.callback || saved.get("uid") !== actor.uid || saved.get("platform") !== actor.platform) throw Error("Invalid authorization state.");
+        saved.get("callback") !== actor.callback || saved.get("providerBinding") !== actor.providerBinding || saved.get("uid") !== actor.uid || saved.get("platform") !== actor.platform) throw Error("Invalid authorization state.");
       tx.delete(state);
     } else tx.create(state, { ...actor, expiresAt: Date.now() + 300_000 });
   });

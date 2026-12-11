@@ -34,6 +34,12 @@ export function changeCrm<T = CrmRow>(resource: Resource, data: object) {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data),
   }).then(json<T>);
 }
+export function sendInstagramReply(data: object) {
+  return fetch(api("/api/integrations/instagram/reply"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }).then(json<{ message: string }>);
+}
+export function convertInstagramLead(kind: 'conversation' | 'comment', sourceId: string) {
+  return fetch(api('/api/integrations/instagram/lead'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind, sourceId }) }).then(json<CrmRow>);
+}
 export function uploadAsset(resource: Resource, entityId: string, file: File, progress: (value: number) => void, signal: AbortSignal) {
   return new Promise<void>((resolve, reject) => {
     const xhr = new XMLHttpRequest();

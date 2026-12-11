@@ -1,3 +1,4 @@
+import { instagramConfig } from "@/lib/integrations/instagram/config";
 import { findApprovedCatalogues } from "@/lib/firebase/catalogue-retrieval";
 import { z } from "zod";
 import { changeInput, id, listInput, nestedKinds, noteParents, resourceKey, schemas } from "@/lib/crm/resources";
@@ -25,7 +26,8 @@ export async function GET(request: Request, route: Route) {
     if (resource === "connected-accounts") {
       const accounts = await context.root.collection("socialAccounts").where("status", "==", "connected").limit(50).get();
       return crmJson(accounts.docs.filter(doc => !doc.get("revokedAt") && doc.get("workspaceId") === context.workspace)
-        .map(doc => ({ id: doc.id, name: String(doc.get("name") ?? doc.id) })));
+        .map(doc => ({ id: doc.id, name: String(doc.get("name") ?? doc.id), manualReply: doc.get("platform") === "instagram" &&
+          Boolean(instagramConfig()?.outboundEnabled) && doc.get("enabledCapabilities")?.includes("sendPrivate") === true })));
     }
     if (resource === "catalogue-sharing") return crmJson(await findApprovedCatalogues(context, { productId: query.productId, category: query.category, language: query.language }));
     if (resource === "team-workload") return crmJson(await repository.teamWorkload(id.parse(recordId)));

@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash } from "node:crypto";
-import type { Firestore } from "firebase-admin/firestore";
+import type { Firestore, Transaction, DocumentReference } from "firebase-admin/firestore";
 import { accountRecord, externalId, internalAccountId, plannedCapabilities, type ConnectedAccount, type Platform } from "@/lib/integrations/channels";
 import { workspaceId } from "@/lib/crm/company";
 
@@ -9,7 +9,8 @@ function routeKey(platform: Platform, account: string, namespace?: string) {
 }
 
 /** Called only after a future provider authorization flow verifies account ownership. */
-export async function registerVerifiedAccount(db: Firestore, input: ConnectedAccount) {
+export async function registerVerifiedAccount(db: Firestore, input: ConnectedAccount,
+  attach?: (tx: Transaction, accountRef: DocumentReference, revision: number) => Promise<void>) {
   const account = accountRecord.parse(input);
   workspaceId.parse(account.workspaceId);
   if (account.enabledCapabilities.some(capability => !plannedCapabilities[account.platform].includes(capability))) throw new Error("Unsupported account capability.");
@@ -21,8 +22,10 @@ export async function registerVerifiedAccount(db: Firestore, input: ConnectedAcc
     if (!company.exists || company.get("status") === "archived") throw new Error("Account destination is unavailable.");
     if (owner.exists && (owner.get("workspaceId") !== account.workspaceId || owner.get("accountId") !== account.accountId)) throw new Error("External account already has an owner.");
     if (existing.exists && (existing.get("externalAccountId") !== account.externalAccountId || existing.get("platform") !== account.platform || existing.get("providerNamespace") !== account.providerNamespace)) throw new Error("Connected account identity cannot change.");
+    const revision = (existing.get("connectionRevision") ?? 0) + 1;
+    await attach?.(tx, accountRef, revision);
     tx.set(route, { workspaceId: account.workspaceId, accountId: account.accountId });
-    tx.set(accountRef, { ...account, connectionRevision: (existing.get("connectionRevision") ?? 0) + 1 });
+    tx.set(accountRef, { ...account, connectionRevision: revision });
   });
 }
 

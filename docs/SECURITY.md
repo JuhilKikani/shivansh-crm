@@ -43,3 +43,7 @@ Local membership resolution and Firestore rules now require an existing workspac
 ## Integration security
 
 Verify raw signature and registered account ownership before persisting a normalized payload. Revalidate account revision and company at projection. Keep OAuth state single-use and ciphertext bound to its workspace, account and purpose. Browser clients remain subject to the existing deny-by-default rules for integration paths. See [credential security](INTEGRATION_CREDENTIAL_SECURITY.md), [OAuth security](OAUTH_SECURITY.md) and [integration privacy](INTEGRATION_PRIVACY.md).
+
+## Instagram Phase 3A
+
+Use a session-bound, single-use login state and encrypted draft, with active-admin confirmation at account claim. Validate signed webhook bodies and resolve workspace through registered account ownership. Keep provider secrets, raw payloads and OAuth query strings out of operational logs. Keep the local worker endpoint private and restrict controlled sends to approved recipients. See [Instagram authorization](INSTAGRAM_OAUTH.md) and [local runtime](INSTAGRAM_LOCAL_RUNTIME.md).

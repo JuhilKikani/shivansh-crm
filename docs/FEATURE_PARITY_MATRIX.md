@@ -40,3 +40,7 @@ See the owner acceptance checklist for live branding, workspace switching, indep
 ## Phase 3 integration changes
 
 Existing internal Inbox, product, catalogue, training, lead and follow-up workflows retain their previous authenticated and Demo Mode routes. The authenticated Inbox supports connected account filtering. Social Comments reads bounded company records while Demo Mode retains samples. Integration Operations requires a company administrator. The four live platform connections remain unavailable.
+
+## Phase 3A
+
+Existing manual CRM views are preserved. Instagram adds optional account authorization, inbound projection, manual reply controls and lead attribution for authorized workspaces. Demo Mode continues using its existing examples. Controlled live workflow results remain pending.

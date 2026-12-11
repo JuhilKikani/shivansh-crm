@@ -1,0 +1,5 @@
+# Instagram synchronization
+
+An administrator requests one bounded message page or comment page at a time. The workspace and account-specific streams lease a checkpoint, persist normalized events, and advance only after durable persistence. Direct messages use a stable peer identifier within each account to converge with webhook conversations. Provider message identity deduplicates overlapping history and live events. Comment history provides the creation timestamp for policy evaluation. Cursor values are passed to a fixed Meta host. Provider pagination links and media URLs are never fetched directly.
+
+Explain the first import and get the owner to approve its scope. The current interface imports one bounded page per action. Meta limits which history can be retrieved, including older Messages, Requests and unsupported conversation types. [Meta Conversations API](https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/conversations-api) ? [Meta Comment Moderation](https://developers.facebook.com/documentation/instagram-platform/comment-moderation)

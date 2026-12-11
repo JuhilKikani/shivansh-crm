@@ -1,15 +1,15 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { FieldValue, type Firestore } from "firebase-admin/firestore";
-import { ingestVerifiedBatch } from "./event-engine";
+import { ingestVerifiedBatch, persistSynchronizedEvents } from "./event-engine";
 import { accountRecord, internalAccountId } from "./channels";
 import { workspaceId } from "@/lib/crm/company";
 import type { AdapterRegistry } from "./adapter-registry";
 
-export async function synchronizePage(db: Firestore, registry: AdapterRegistry, workspace: string, accountId: string) {
+export async function synchronizePage(db: Firestore, registry: AdapterRegistry, workspace: string, accountId: string, stream: 'checkpoint' | 'messages' | 'comments' = 'checkpoint') {
   const root = db.collection("workspaces").doc(workspaceId.parse(workspace));
   const ref = root.collection("socialAccounts").doc(internalAccountId.parse(accountId));
-  const checkpoint = ref.collection("sync").doc("checkpoint");
+  const checkpoint = ref.collection("sync").doc(stream);
   const lease = randomUUID();
   const claim = await db.runTransaction(async tx => {
     const [company, snapshot, saved] = await tx.getAll(root, ref, checkpoint);
@@ -31,7 +31,9 @@ export async function synchronizePage(db: Firestore, registry: AdapterRegistry, 
   try {
     const result = await adapter.syncPage!(account, cursor);
     if (result.next !== null && (result.next === cursor || result.next.length > 2048)) throw Error("Invalid synchronization cursor.");
-    if (result.body.length) {
+    if ('events' in result) {
+      await persistSynchronizedEvents(db, account, result.events);
+    } else if (result.body.length) {
       if (result.body.length > 262144 || !await adapter.verify(result.body, result.headers)) throw Error("Invalid synchronization response.");
       if (adapter.identifyAccounts(result.body).some(id => id !== account.externalAccountId)) throw Error("Invalid synchronization destination.");
       await ingestVerifiedBatch(db, adapter, result.body, result.headers, { workspace, accountId, revision });
@@ -46,10 +48,12 @@ export async function synchronizePage(db: Firestore, registry: AdapterRegistry, 
       tx.update(ref, { lastSyncAt: new Date().toISOString() });
       return true;
     });
-  } catch {
+  } catch (error) {
     await db.runTransaction(async tx => {
       if ((await tx.get(checkpoint)).get("lease") !== lease) return;
-      tx.update(checkpoint, { state: "retry", resumeAt: Date.now() + 30_000, errorCode: "sync_failed",
+      const retryAt = error && typeof error === "object" && "retryAt" in error && typeof error.retryAt === "number" && Number.isFinite(error.retryAt)
+        ? Math.max(Date.now() + 30_000, error.retryAt) : Date.now() + 30_000;
+      tx.update(checkpoint, { state: "retry", resumeAt: retryAt, errorCode: "sync_failed",
         lease: FieldValue.delete(), leaseUntil: FieldValue.delete() });
     });
     throw Error("Synchronization page failed.");

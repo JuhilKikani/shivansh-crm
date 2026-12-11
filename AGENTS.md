@@ -42,3 +42,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 ## Integration engine guardrails
 
 Verify raw provider signatures before lookup. Bind events and credentials to the account and company. Recheck connection revisions at processing time. Keep provider sends and synchronization outside browser clients and keep every live adapter disabled until its channel phase is approved. Use local emulator fixtures for synthetic events and outgoing tests.
+
+## Instagram Phase 3A
+
+Use Business Login for Instagram and keep official endpoint calls server-only. Use mocked transport in automated tests. Public callback, live authorization, approved import and controlled manual replies each require the applicable owner approval.
