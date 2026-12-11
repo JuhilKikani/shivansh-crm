@@ -1,10 +1,12 @@
 import { notFound } from "next/navigation";
 import { DemoFollowUps } from "@/features/crm-followups";
 import { FirebaseCrm } from "@/features/firebase-crm";
+import { IntegrationOperations } from "@/features/integration-operations";
 import { DatabaseHealth } from "@/features/database-health";
 import { storageEnabled } from "@/lib/firebase/storage-config";
 import { adminContext } from "@/lib/firebase/admin";
 import { schemas } from "@/lib/crm/resources";
+import { channelNames, normalizedComment } from "@/lib/integrations/channels";
 import { AiProviders, Playground, Training } from "@/features/ai";
 import { Dashboard } from "@/features/dashboard";
 import { Inbox } from "@/features/inbox";
@@ -39,11 +41,25 @@ export async function WorkspacePage({ section, workspace, searchParams }: { sect
       const settings = await member.root.collection("settings").doc("workspace").get();
       return <CompanyProfilePage profile={editableCompany(member, settings.get("timezone"))} workspace={workspace} revision={Number(member.company.get("companyRevision") ?? 0)} />;
     }
-    if (section === "comments") return <OfflineComments />;
+    if (section === "comments") {
+      const { root } = await requireWorkspace(workspace);
+      const latest = await root.collection("socialComments").orderBy("createdAt", "desc").limit(50).get();
+      const media = { post: "Posts", reel: "Reels", short: "Shorts", video: "Videos", other: "Other" };
+      return <OfflineComments comments={latest.docs.flatMap(doc => {
+        const stored = doc.data();
+        if (stored.deleted) return [];
+        const fields = Object.fromEntries(Object.keys(normalizedComment.shape).filter(key => key in stored).map(key => [key, stored[key]]));
+        const comment = normalizedComment.safeParse(fields);
+        if (!comment.success || comment.data.workspaceId !== workspace) return [];
+        const value = comment.data;
+        return [{ id: doc.id, name: value.displayName || value.username || "Channel customer", platform: channelNames[value.platform],
+          media: media[value.mediaType], text: value.text, status: value.replyStatus === "replied" ? "Replied" : "Unreplied" }];
+      })} />;
+    }
     if (section === "playground") return <Playground />;
     const { id, thread, assigned } = await searchParams;
     const { db, projectId, emulator } = adminContext();
-    if (section === "integrations") return <><InstagramSettings cloud /><DatabaseHealth staff={staff} projectId={projectId} emulator={emulator} storage={storageEnabled()} /></>;
+    if (section === "integrations") return <><InstagramSettings cloud /><IntegrationOperations workspace={workspace} /><DatabaseHealth staff={staff} projectId={projectId} emulator={emulator} storage={storageEnabled()} /></>;
     const settings = await db.doc("workspaces/" + staff.workspace + "/settings/workspace").get();
     if (section === "ai-providers" || section === "automations") {
       const config = Object.fromEntries(Object.keys(schemas.settings.shape).filter(key => settings.get(key) !== undefined).map(key => [key, settings.get(key)]));

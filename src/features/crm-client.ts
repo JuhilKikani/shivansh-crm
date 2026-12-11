@@ -26,7 +26,7 @@ async function json<T>(response: Response, signal?: AbortSignal): Promise<T> {
   }
   return body;
 }
-export function getCrm<T = Page<CrmRow>>(resource: Resource | "dashboard" | "follow-up-summary" | "catalogue-sharing" | "training-summary" | "dashboard-operations" | "team-workload", query = new URLSearchParams(), signal?: AbortSignal) {
+export function getCrm<T = Page<CrmRow>>(resource: Resource | "connected-accounts" | "dashboard" | "follow-up-summary" | "catalogue-sharing" | "training-summary" | "dashboard-operations" | "team-workload", query = new URLSearchParams(), signal?: AbortSignal) {
   return fetch(api("/api/crm/" + resource + "?" + query.toString()), { cache: "no-store", signal }).then(response => json<T>(response, signal));
 }
 export function changeCrm<T = CrmRow>(resource: Resource, data: object) {

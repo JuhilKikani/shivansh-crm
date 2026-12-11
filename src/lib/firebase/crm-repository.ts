@@ -107,10 +107,9 @@ export class FirebaseCrmRepository {
       return page(await this.followUpQuery(input.due), "dueAt", true, input.cursor, scope, row);
     }
     let query = scoped(context, resource);
-    if (input.channel) {
+    if (input.channel || input.accountId) {
       if (resource !== "conversations") throw new CrmError(400, "Channel filtering is unavailable for this resource.");
-      // Internal conversations are the only ingested records in this phase, including older records without a channel.
-      if (input.channel !== "internal") return { items: [] };
+      // Filter a bounded authorized page below so legacy threads without channel stay visible.
     }
     if (resource === "auditLogs" && input.auditAction) query = query.where("action", "==", input.auditAction);
     if (resource === "notifications" && input.notificationState) query = query.where("read", "==", input.notificationState === "read");
@@ -146,10 +145,13 @@ export class FirebaseCrmRepository {
     const q = normalizeName(input.q ?? "");
     if (q && (input.auditAction || resource === "products" && input.filter === "availability")) throw new CrmError(400, "Use name search or this filter separately.");
     if (q) query = query.where("searchName", ">=", q).where("searchName", "<=", q + "\uf8ff");
-    const scope = hash(JSON.stringify([context.workspace, context.staff.uid, context.staff.role, resource, q, input.state, input.customerId, input.assignedTo, input.filter, input.value, input.notificationState, input.leadDays, input.source, input.auditAction, input.channel]));
+    const scope = hash(JSON.stringify([context.workspace, context.staff.uid, context.staff.role, resource, q, input.state, input.customerId, input.assignedTo, input.filter, input.value, input.notificationState, input.leadDays, input.source, input.auditAction, input.channel, input.accountId]));
     const byId = Boolean(input.source || input.auditAction) || resource === "products" && input.filter === "availability" && !q || resource === "notifications" && Boolean(input.notificationState) && !q;
     const byName = Boolean(q) || resource === "users";
-    return page(query, byId ? "__name__" : byName ? "searchName" : "createdAt", byId || byName, input.cursor, scope, row);
+    const result = await page(query, byId ? "__name__" : byName ? "searchName" : "createdAt", byId || byName, input.cursor, scope, row);
+    if (!input.channel && !input.accountId) return result;
+    return { ...result, items: result.items.filter(item => (!input.channel || (item.channel ?? "internal") === input.channel) &&
+      (!input.accountId || item.accountId === input.accountId)) };
   }
 
   private async businessTime(now = new Date()) {

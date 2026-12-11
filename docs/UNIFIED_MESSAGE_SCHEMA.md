@@ -1,0 +1,5 @@
+# Unified message schema
+
+Each normalized record carries its workspace, platform, internal account and provider timestamp. A private message also carries the provider thread and message IDs, scoped sender identity, direction, visibility, type and optional delivery state. The projector adds the local customer, source event, schema version and timestamps. Threads retain assignment, conversation mode and preview fields reused by the Inbox. Existing internal threads continue through the manual CRM repository.
+
+Public comments have independent documents with media type, provider media and comment IDs, optional parent ID, author and reply status. Comments are shown in Social Comments and never projected as private YouTube conversations. Account and platform fields support workspace-specific filtering. Lead source references can retain platform, account, conversation, media, comment, identity and timestamp for later manual conversion. The message type has an attachment category. Detailed provider asset metadata and retention rules require the channel implementation. Phase 3 stores no media bytes and does not fetch provider URLs.

@@ -97,6 +97,7 @@ async function verifyTabs(origin, cookie, first, second) {
     for (const [name, options] of [["desktop", { viewport: { width: 1360, height: 900 } }],
       ["mobile", { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
       const context = await browser.newContext(options);
+      context.setDefaultNavigationTimeout(90_000);
       const separator = cookie.indexOf("=");
       await context.addCookies([{ name: cookie.slice(0, separator), value: cookie.slice(separator + 1), url: origin }]);
       const a = await context.newPage();

@@ -30,3 +30,7 @@ Phase 2.5 gates Phase 3 on cloud acceptance and a recoverable private project ba
 ## Final Phase 2.5 acceptance
 
 The reviewed Firestore rules are deployed and verified. Signed-in cloud isolation passed with approved synthetic fixtures. The private recovery baseline is identified by phase-2.5-stable. Phase 3 starts after verification of that baseline.
+
+## Phase 3 handoff
+
+Phase 3 builds and tests the shared engine locally. The dedicated [implementation report](PHASE_3_IMPLEMENTATION_REPORT.md) records verification evidence and remaining work. Review that report before opening Phase 3A. Live authorization, approved provider policy, production credentials and runtime are channel-phase prerequisites.

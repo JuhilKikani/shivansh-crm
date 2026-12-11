@@ -30,6 +30,9 @@ export const accountRecord = z.object({
   ...route, externalAccountId: externalId, name: z.string().trim().min(1).max(240), username: z.string().max(240).optional(),
   accountType: z.string().max(80).optional(), permissions: z.array(z.string().max(180)).max(100).default([]),
   status: z.enum(["disconnected", "connected", "expired", "error"]).default("disconnected"),
+  providerNamespace: externalId.optional(), connectionRevision: z.number().int().positive().optional(),
+  connectedBy: internalAccountId.optional(), connectedAt: instant.optional(), revokedAt: instant.optional(),
+  profileUrl: z.url({ protocol: /^https$/ }).optional(), automationEnabled: z.boolean().optional(), rateLimitedUntil: z.number().nonnegative().optional(),
   credentialRef: z.string().max(500).optional(), expiresAt: instant.optional(), lastSyncAt: instant.optional(),
   lastEventAt: instant.optional(), lastSuccessAt: instant.optional(), errorCode: z.string().max(100).optional(),
   enabledCapabilities: z.array(z.enum(capabilities)).max(capabilities.length).default([]),
@@ -43,13 +46,14 @@ export const channelIdentity = z.object({
 }).strict();
 export const sourceReferences = z.object({
   channel: z.enum(channels), accountId: externalId.optional(), conversationId: externalId.optional(),
-  mediaId: externalId.optional(), commentId: externalId.optional(), campaign: z.string().max(240).optional(),
+  mediaId: externalId.optional(), commentId: externalId.optional(), externalIdentityId: externalId.optional(), interactionAt: instant.optional(), campaign: z.string().max(240).optional(),
 }).strict();
 export const leadSources = ["Manual", "Instagram DM", "Instagram Reel comment", "Instagram post comment", "Facebook Messenger",
   "Facebook Page comment", "WhatsApp", "YouTube video comment", "YouTube Shorts comment", "Other"] as const;
 
 const eventBase = z.object({
   ...route, externalEventId: externalId, identityId: externalId, occurredAt: instant,
+  username: z.string().max(240).optional(), displayName: z.string().max(240).optional(),
   text: z.string().max(16000), source: z.record(z.string().max(80), z.string().max(500)).optional(),
 });
 export const normalizedMessage = eventBase.extend({
@@ -64,11 +68,18 @@ export const normalizedComment = eventBase.extend({
   mediaType: z.enum(["post", "reel", "short", "video", "other"]), replyStatus: z.enum(["unreplied", "replied"]),
   customerId: externalId.optional(), leadId: externalId.optional(),
 }).strict();
-export const normalizedEvent = z.discriminatedUnion("kind", [normalizedMessage, normalizedComment]);
+export const normalizedSignal = z.object({
+  ...route, kind: z.literal("signal"), externalEventId: externalId, occurredAt: instant,
+  signal: z.enum(["echo", "delivered", "read", "messageDeleted", "commentDeleted", "interaction", "connectionChanged", "revoked", "unsupported"]),
+  threadId: externalId.optional(), resourceId: externalId.optional(),
+}).strict();
+export const normalizedEvent = z.discriminatedUnion("kind", [normalizedMessage, normalizedComment, normalizedSignal]);
 export type NormalizedEvent = z.output<typeof normalizedEvent>;
 
 export interface ChannelAdapter {
   readonly platform: Platform;
+  readonly namespace?: string;
+  readonly syntheticOnly?: true;
   verify(rawBody: Uint8Array, headers: Headers): Promise<boolean>;
   identifyAccounts(rawBody: Uint8Array): readonly string[];
   normalize(rawBody: Uint8Array, account: Pick<ConnectedAccount, "workspaceId" | "platform" | "accountId" | "externalAccountId">): readonly NormalizedEvent[];

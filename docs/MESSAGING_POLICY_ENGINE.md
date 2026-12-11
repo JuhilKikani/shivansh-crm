@@ -1,0 +1,5 @@
+# Messaging policy engine
+
+The common decision service checks workspace and account state, platform support, enabled account capability, emergency stop, customer opt-out and rate-limit state. Automatic actions additionally require company, channel and account automation and an eligible conversation mode. The provider-specific verdict is mandatory. Phase 3 knows only the explicit synthetic eligibility, expiry and opt-in evidence supplied by fixtures.
+
+The synthetic outbox rechecks these controls at execution inside the transaction. Its idempotency key scopes the request to a company, account and actor. A repeated key with different content is rejected. An eligible approved catalogue must belong to the same company and match the product and language. The action records its exact URL and disposition for history. Accepted, failed and unknown are simulated outcomes. Future live policy implementations must verify permissions, message window, comment eligibility and required templates for each platform. Future AI must use the same gateway as human sends.

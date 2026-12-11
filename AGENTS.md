@@ -38,3 +38,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - Keep switching, tabs, caches, requests and drafts isolated by workspace.
 - Preserve approved specialized functionality and test it across both application modes.
 - Present unsupported capabilities as unavailable and keep unconnected channels offline.
+
+## Integration engine guardrails
+
+Verify raw provider signatures before lookup. Bind events and credentials to the account and company. Recheck connection revisions at processing time. Keep provider sends and synchronization outside browser clients and keep every live adapter disabled until its channel phase is approved. Use local emulator fixtures for synthetic events and outgoing tests.

@@ -69,3 +69,7 @@ References [Firebase task queue functions](https://firebase.google.com/docs/func
 ## Phase 2.4 runtime
 
 See the [company architecture](MULTI_COMPANY_ARCHITECTURE.md), [workspace switching](WORKSPACE_SWITCHING.md) and [omnichannel architecture](OMNICHANNEL_ARCHITECTURE.md). Firebase Admin routes take their repository root from the explicit authorized workspace. The browser preference only redirects legacy entry URLs. Phase 2.4 uses Firestore and Auth on Spark with external catalogue links.
+
+## Shared integration engine
+
+The server-only registry provides platform operations and capability guards. Verified account routes select the workspace. Firestore transactions enforce deduplication, connection revisions and queue leases during projection. See [adapter architecture](INTEGRATION_ADAPTER_ARCHITECTURE.md) and [event processing](EVENT_PROCESSING.md).

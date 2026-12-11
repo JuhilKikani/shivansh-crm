@@ -40,7 +40,7 @@ Audited the Phase 1 and Firebase routes and restored business-facing CRM control
 | 1. Foundation | Complete |
 | 2. Manual CRM | Implemented and verified locally |
 | 2.4. Multi-company and omnichannel foundation | Implemented and verified locally. Cloud provisioning and owner acceptance pending. |
-| 3. Shared social integration infrastructure | Pending |
+| 3. Shared social integration infrastructure | Local implementation and acceptance evidence recorded in the Phase 3 report |
 | 3A to 3D. Instagram, Facebook, WhatsApp Business and YouTube | Pending |
 | 4 to 9. Providers, AI, automation, reporting, production testing and launch | Pending |
 
@@ -88,3 +88,16 @@ Both production company roots, owner grants and discovery are present. Dry run r
 ## Final Phase 2.5 acceptance
 
 The intended GitHub repository is verified private. The owner approved the source baseline and annotated phase-2.5-stable tag. Lint, strict TypeScript, 24 unit tests, the production build, six emulator rules tests and one read-only cloud query test passed. The approved Firestore rules were deployed and verified against the local missing-root correction. The approved signed-in cloud isolation rehearsal passed using two temporary synthetic identities. Authenticated desktop and mobile regression and two Demo Mode browser tests passed.
+
+## Phase 3 milestones
+
+| Milestone | Local work and evidence |
+| --- | --- |
+| A | Verified the private Phase 2.5 tagged recovery clone and reviewed official provider documentation. Read-only Embro inspection did not find the exact DTF Printing, Screen Printing or Puff Printing entries. |
+| B | Extended runtime adapter, capabilities and verified account routing contracts. |
+| C | Added AEAD credential storage, transactional OAuth state and callback primitives. |
+| D | Added bounded verified ingestion, deduplication, connection revision checks, durable claims and manual recovery. |
+| E | Added scoped contact identity, message and public comment projection, tombstones and resumable sync. |
+| F | Added fail-closed policy, takeover and emergency controls, catalogue validation and simulated outbound outcomes. |
+| G | Added administrator Integration Operations, connected account Inbox filtering and authorized public comment reads. |
+| H | Passed lint, strict TypeScript, 27 unit tests, eight emulator rules and integration tests, authenticated desktop and mobile regression, two Demo Mode browser checks and a production build. See the [Phase 3 implementation report](PHASE_3_IMPLEMENTATION_REPORT.md) for verification details and open criteria. |

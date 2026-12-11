@@ -30,20 +30,27 @@ export function CrmInbox({ role, zone, recordId }: { role: Role; zone: string; r
   const [selected, setSelected] = useState(recordId ?? "");
   const [search, setSearch] = useState("");
   const [channel, setChannel] = useState("All channels");
+  const [list, setList] = useState<{ page?: Page<CrmRow>; error?: string }>();
+  const [accounts, setAccounts] = useState<{ id: string; name: string }[]>([]);
+  const [account, setAccount] = useState("");
+  useEffect(() => startCrmRead(async signal => {
+    const rows = await getCrm<{ id: string; name: string }[]>("connected-accounts", new URLSearchParams(), signal);
+    if (!signal.aborted) setAccounts(rows);
+  }, error => setList({ error: errorText(error) })), []);
   const [mode, setMode] = useState("All modes");
   const [cursor, setCursor] = useState("");
-  const [list, setList] = useState<{ page?: Page<CrmRow>; error?: string }>();
   const [direct, setDirect] = useState<CrmRow>();
   const [reload, setReload] = useState(0);
   const [editor, setEditor] = useState<{ row?: CrmRow }>();
   const refresh = () => setReload(value => value + 1);
   useEffect(() => startCrmRead(async signal => {
     const params = new URLSearchParams({ q: search, cursor });
+    if (account) params.set("accountId", account);
     if (channel !== "All channels") params.set("channel", channel);
     if (mode !== "All modes") { params.set("filter", "mode"); params.set("value", mode); }
     const page = await getCrm("conversations", params, signal);
     if (!signal.aborted) setList({ page });
-  }, error => setList({ error: errorText(error) })), [search, mode, channel, cursor, reload]);
+  }, error => setList({ error: errorText(error) })), [search, mode, channel, account, cursor, reload]);
   useEffect(() => {
     if (!selected) return;
     return startCrmRead(async signal => {
@@ -54,7 +61,7 @@ export function CrmInbox({ role, zone, recordId }: { role: Role; zone: string; r
   const items = list?.page?.items ?? [];
   const thread = items.find(row => row.id === selected) ?? (direct?.id === selected ? direct : undefined) ?? (!selected ? items[0] : undefined);
   return <>
-    <PageHead title="Live Inbox" description="Manage customer context and conversations by channel."><div className="row wrap"><Badge>Social accounts disconnected</Badge><Button variant="primary" onClick={() => setEditor({})}>New Conversation</Button></div></PageHead>
+    <PageHead title="Live Inbox" description="Manage customer context and conversations by channel."><div className="row wrap"><Badge>{accounts.length ? "Social accounts connected" : "Social accounts disconnected"}</Badge><Button variant="primary" onClick={() => setEditor({})}>New Conversation</Button></div></PageHead>
     <Card className={"inbox-layout phone-" + (selected ? "thread" : "list")}>
       <section className="inbox-list" aria-label="Conversation list">
         <div className="stack inbox-controls">
@@ -66,7 +73,10 @@ export function CrmInbox({ role, zone, recordId }: { role: Role; zone: string; r
             <option>All channels</option>{channels.map(channel => <option value={channel} key={channel}>{channelNames[channel]}</option>)}
           </select>
           <label className="small muted" htmlFor="inbox-account">Connected account</label>
-          <select id="inbox-account" className="field" disabled><option>No connected accounts</option></select>
+          <select id="inbox-account" className="field" value={account} disabled={!accounts.length} onChange={event => {
+            setAccount(event.target.value); setSelected(""); setCursor(""); setList(undefined);
+          }}><option value="">{accounts.length ? "All accounts" : "No connected accounts"}</option>
+            {accounts.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
           <Select label="Conversation filter" options={["All modes", ...modes]} value={mode} onChange={value => { setMode(value); setCursor(""); }} />
         </div>
         {list?.error && <div className="card-pad"><p role="alert">{list.error}</p><Button onClick={refresh}>Retry inbox</Button></div>}

@@ -22,6 +22,11 @@ export async function GET(request: Request, route: Route) {
     const { resource } = await route.params;
     const query = Object.fromEntries(new URL(request.url).searchParams);
     const { id: recordId, kind, days } = target.parse(query);
+    if (resource === "connected-accounts") {
+      const accounts = await context.root.collection("socialAccounts").where("status", "==", "connected").limit(50).get();
+      return crmJson(accounts.docs.filter(doc => !doc.get("revokedAt") && doc.get("workspaceId") === context.workspace)
+        .map(doc => ({ id: doc.id, name: String(doc.get("name") ?? doc.id) })));
+    }
     if (resource === "catalogue-sharing") return crmJson(await findApprovedCatalogues(context, { productId: query.productId, category: query.category, language: query.language }));
     if (resource === "team-workload") return crmJson(await repository.teamWorkload(id.parse(recordId)));
     if (resource === "training-summary") return crmJson(await repository.trainingSummary());

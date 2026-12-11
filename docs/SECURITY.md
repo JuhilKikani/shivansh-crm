@@ -39,3 +39,7 @@ Published default Firestore rules matched the local source after newline normali
 ## Final Phase 2.5 acceptance
 
 Local membership resolution and Firestore rules now require an existing workspace root. A root without status remains compatible with older active workspaces. The active Firestore release was verified against the reviewed rules after deployment. Both business roots were confirmed present. Anonymous direct cloud access returned 403. Approved synthetic cloud tests confirmed signed-in access restrictions, direct-write denial and archived access protection. The rules-only deployment was approved separately.
+
+## Integration security
+
+Verify raw signature and registered account ownership before persisting a normalized payload. Revalidate account revision and company at projection. Keep OAuth state single-use and ciphertext bound to its workspace, account and purpose. Browser clients remain subject to the existing deny-by-default rules for integration paths. See [credential security](INTEGRATION_CREDENTIAL_SECURITY.md), [OAuth security](OAUTH_SECURITY.md) and [integration privacy](INTEGRATION_PRIVACY.md).

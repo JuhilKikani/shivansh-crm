@@ -104,7 +104,7 @@ export const dueFilters = ["Today", "Upcoming", "Overdue", "Completed", "Cancell
 export type DueFilter = (typeof dueFilters)[number];
 export const listInput = z.object({
   due: z.enum(dueFilters).optional(),
-  channel: z.enum(channels).optional(),
+  channel: z.enum(channels).optional(), accountId: id.optional(),
   leadDays: z.coerce.number().int().min(1).max(365).optional(),
   source: text(80).min(1).optional(),
   notificationState: z.enum(["read", "unread"]).optional(),

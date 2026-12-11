@@ -54,3 +54,7 @@ All authenticated CRM, database-health and file requests require exactly one `wo
 | `GET /api/companies?workspace={id}` | Discover the caller's authorized company memberships |
 | `POST /api/companies?workspace={id}` | Owner create/status or admin profile update with validated input and revisions |
 | `POST /api/workspace-selection?workspace={id}` | Verify active membership and remember the workspace for legacy URLs |
+
+## Phase 3 read paths
+
+The authenticated CRM API supports workspace-scoped connected-account labels and account filtering on Inbox queries. The account field identifies an account within the selected workspace. Account secrets and integration payloads have no public endpoint. Administrator recovery uses a company-authorized server action that only runs against an eligible synthetic emulator workspace.

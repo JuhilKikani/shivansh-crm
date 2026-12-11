@@ -62,3 +62,7 @@ One read-only repository query test passed against the existing synthetic cloud 
 ## Final Phase 2.5 acceptance
 
 Final acceptance added coverage for direct conversation, message and notification denials under an absent root, and a server-side session rejection when its bootstrap membership has no root. Six local rules checks, authenticated desktop and mobile regression, and two Demo Mode browser tests passed. The existing isolated synthetic cloud query test passed with read-only access. An approved signed-in two-company cloud run passed with two temporary synthetic identities. The active cloud rules matched the reviewed source after deployment, and an anonymous read was denied. See the activation report for checked operations and cleanup.
+
+## Phase 3 integration checks
+
+`npm test` exercises credential envelopes, signature checks and streamed request limits. `npm run test:rules` includes signed fixture ingestion and durable projection, same-identity company isolation, expired lease recovery, resumable sync, vault revocation, takeover, emergency stop and simulated outbound ambiguity. Set `CRM_FIREBASE_BROWSER=1` and `CRM_PHASE23_BROWSER=1` for authenticated desktop and mobile CRM regression under `npm run test:crm:links`. See the [implementation report](PHASE_3_IMPLEMENTATION_REPORT.md) for actual results.

@@ -36,23 +36,25 @@ export function InstagramSettings({ cloud = false }: { cloud?: boolean }) {
   </>;
 }
 
-export function OfflineComments({ demo = false }: { demo?: boolean }) {
+export type PublicComment = { id: string; name: string; platform: string; media: string; text: string; status: string };
+
+export function OfflineComments({ demo = false, comments = [] }: { demo?: boolean; comments?: PublicComment[] }) {
   const [media, setMedia] = useState("All media");
   const [status, setStatus] = useState("All statuses");
   const [platform, setPlatform] = useState("All platforms");
-  const samples = [
-    { name: "Diya Patel", media: "Reels", text: "Can you embroider a logo?", status: "Lead opportunity" },
-    { name: "Kabir Joshi", media: "Posts", text: "Catalogue share kar do please.", status: "Unreplied" },
-  ].filter(row => demo && ["All platforms", "Instagram"].includes(platform) && (media === "All media" || media === row.media)
-    && (status === "All statuses" || status === "Unreplied" || status === row.status));
-  return <><PageHead title="Social Comments" description="Review public comments when a supported account is connected."><Badge tone="amber">Not Connected</Badge></PageHead>
+  const rows = (demo ? [
+    { id: "demo-1", name: "Diya Patel", platform: "Instagram", media: "Reels", text: "Can you embroider a logo?", status: "Lead opportunity" },
+    { id: "demo-2", name: "Kabir Joshi", platform: "Instagram", media: "Posts", text: "Catalogue share kar do please.", status: "Unreplied" },
+  ] : comments).filter(row => (platform === "All platforms" || platform === row.platform) && (media === "All media" || media === row.media)
+    && (status === "All statuses" || status === row.status || (status === "Unreplied" && row.status === "Lead opportunity")));
+  return <><PageHead title="Social Comments" description="Review public comments when a supported account is connected."><Badge tone="amber">{demo ? "Demo Mode" : comments.length ? "Read only" : "Not Connected"}</Badge></PageHead>
     <div className="toolbar">
       <label>Platform <select className="field" value={platform} onChange={event => setPlatform(event.target.value)}>{["All platforms", "Instagram", "Facebook", "YouTube"].map(item => <option key={item}>{item}</option>)}</select></label>
       <label>Media <select className="field" value={media} onChange={event => setMedia(event.target.value)}>{["All media", "Posts", "Reels", "Shorts", "Videos"].map(item => <option key={item}>{item}</option>)}</select></label>
       <label>Reply status <select className="field" value={status} onChange={event => setStatus(event.target.value)}>{["All statuses", "Replied", "Unreplied", "Lead opportunity"].map(item => <option key={item}>{item}</option>)}</select></label>
     </div>
-    <Card>{samples.length ? <DataTable headings={["Customer", "Platform", "Media", "Comment", "Status"]}>{samples.map(row => <tr key={row.name}><td>{row.name}</td><td>Instagram sample</td><td>{row.media}</td><td>{row.text}</td><td>{row.status}</td></tr>)}</DataTable>
-      : <Empty title="No synchronized comments" description="Comments, attribution and reply status will appear after a supported account is connected." />}</Card>
+    <Card>{rows.length ? <DataTable headings={["Customer", "Platform", "Media", "Comment", "Status"]}>{rows.map(row => <tr key={row.id}><td>{row.name}</td><td>{row.platform}{demo ? " sample" : ""}</td><td>{row.media}</td><td>{row.text}</td><td>{row.status}</td></tr>)}</DataTable>
+      : <Empty title={comments.length ? "No matching comments" : "No synchronized comments"} description={comments.length ? "Change the filters to see more comments." : "Comments, attribution and reply status will appear after a supported account is connected."} />}</Card>
   </>;
 }
 

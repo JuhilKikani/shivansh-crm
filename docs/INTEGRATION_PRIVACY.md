@@ -1,0 +1,5 @@
+# Integration privacy
+
+Store normalized fields required by a CRM workflow. The queue discards normalized content after processing or quarantine. A failed job may retain normalized content for an eligible recovery until an approved retention job is implemented. Raw webhook bodies are transient. Diagnostic views show counts, state, account metadata and sanitized codes. Do not fetch arbitrary URLs or copy attachment media to Storage.
+
+Before a live adapter is enabled, approve retention and implement expiry or deletion jobs for failed jobs, event metadata and platform content. A disconnect workflow must revoke the provider grant where applicable, revoke the credential, disable routing and prevent queued sends. A deletion workflow must verify the requester, scope records to the company and provider identity, and handle projections, cached summaries, dependent CRM records and backups under the approved retention policy. Keep a minimal audit trail and preserve independently retained sales history when policy permits. Automated provider deletion callbacks and production retention jobs remain activation prerequisites.

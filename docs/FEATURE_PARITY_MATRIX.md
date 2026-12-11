@@ -36,3 +36,7 @@ Browser identity, rules and cloud query checks are independent. The owner's clou
 ## Phase 2.5 cloud activation
 
 See the owner acceptance checklist for live branding, workspace switching, independent tabs and the specialized modules. See the [activation report](PHASE_2_5_CLOUD_ACTIVATION_REPORT.md).
+
+## Phase 3 integration changes
+
+Existing internal Inbox, product, catalogue, training, lead and follow-up workflows retain their previous authenticated and Demo Mode routes. The authenticated Inbox supports connected account filtering. Social Comments reads bounded company records while Demo Mode retains samples. Integration Operations requires a company administrator. The four live platform connections remain unavailable.

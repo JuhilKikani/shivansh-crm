@@ -36,3 +36,7 @@ Development follows the [roadmap](docs/DEVELOPMENT_ROADMAP.md) and [repo instruc
 ## Company workspaces
 
 Sign in once to access authorized companies. Use the company switcher or open a company URL at `/w/{workspace}/dashboard`. Owners manage companies and admins manage each company's staff. See the [architecture](docs/MULTI_COMPANY_ARCHITECTURE.md), [switching design](docs/WORKSPACE_SWITCHING.md), [omnichannel foundation](docs/OMNICHANNEL_ARCHITECTURE.md) and [approved provisioning process](docs/WORKSPACE_MIGRATION_PLAN.md).
+
+## Phase 3 integration foundation
+
+The shared engine supports signed synthetic ingestion, workspace-scoped projection, recovery and simulated outcomes. The Integrations page shows connection readiness and bounded administrator diagnostics. Live platform integration remains subject to channel review. See the [implementation report](docs/PHASE_3_IMPLEMENTATION_REPORT.md).
