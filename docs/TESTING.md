@@ -70,3 +70,7 @@ Final acceptance added coverage for direct conversation, message and notificatio
 ## Phase 3A
 
 The Instagram unit suite exercises official endpoint construction with an injected transport, raw signature checks, echo versus customer direction, comments, safe attachment metadata and policy windows. The emulator suite tests cross-company account claims, draft confirmation, credential revocation and durable ambiguous outcomes. Run the existing authenticated desktop and mobile workflows with Instagram disabled. See the [Phase 3A report](PHASE_3A_IMPLEMENTATION_REPORT.md).
+
+## Phase 3A.1 live and emulator evidence
+
+One approved live Embro DM moved from durable Sending to Accepted. The owner confirmed a single Instagram delivery. An emulator fixture exercised the provider-receipt projection, a matching echo and a history record without a live reply-window timestamp. Follow the [activation report](PHASE_3A_1_LIVE_ACTIVATION_REPORT.md) for the current test and acceptance status.

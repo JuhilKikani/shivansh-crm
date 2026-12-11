@@ -79,6 +79,24 @@ it("verifies bytes and distinguishes customer messages, echoes, comments and att
   expect(restricted.normalize(raw, { ...account, externalAccountId: "900" })).toEqual([]);
 });
 
+it("allows only the approved author, text and media for a live comment pilot", () => {
+  const webhook = instagramWebhooks(config.appSecret, {
+    accountId: "200", message: "approved DM", comment: { mediaId: "500", username: "pilot.tester", text: "Approved comment" },
+  });
+  const value = { id: "401", from: { id: "100", username: "pilot.tester" },
+    media: { id: "500", media_product_type: "REELS" }, text: "Approved comment" };
+  const raw = Buffer.from(JSON.stringify({ object: "instagram", entry: [{ id: "200", time: 1797000000,
+    changes: [
+      { field: "comments", value },
+      { field: "comments", value: { ...value, id: "402", from: { id: "300", username: "another.user" } } },
+      { field: "comments", value: { ...value, id: "403", media: { id: "501" } } },
+      { field: "comments", value: { ...value, id: "404", text: "Different comment" } },
+    ],
+  }] }));
+  expect(webhook.normalize(raw, { workspaceId: "embro-test", accountId: "ig-200", platform: "instagram", externalAccountId: "200" }))
+    .toMatchObject([{ kind: "comment", mediaType: "reel", visibility: "public", commentId: "401", mediaId: "500" }]);
+});
+
 it("normalizes the v27 messages field wrapper and string timestamps", () => {
   const time = "1797000000000";
   const raw = Buffer.from(JSON.stringify({ object: "instagram", entry: [{ id: "200", time, changes: [

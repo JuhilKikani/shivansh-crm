@@ -3,7 +3,8 @@ import { FieldValue, type Firestore } from "firebase-admin/firestore";
 import { z } from "zod";
 import { workspaceId } from "@/lib/crm/company";
 import { shareableCatalogue } from "@/lib/crm/catalogue-links";
-import { accountRecord, internalAccountId } from "../channels";
+import { accountRecord, internalAccountId, normalizedEvent } from "../channels";
+import { enqueueIntegrationEvent, processDueEvent } from "../event-engine";
 import { evaluateSend, type Decision } from "../policy";
 import { digest } from "../security";
 import { instagramId } from "./client";
@@ -97,13 +98,27 @@ export async function sendInstagram(db: Firestore, config: InstagramConfig, inpu
     : (action.type === "replyPublic" ? adapter.replyPublic! : adapter.privateCommentReply!)(drafted.account,
       { commentId: drafted.providerId, text: drafted.text, actionId: status.id }))
     .catch(() => ({ state: "unknown" as const }));
-  await db.runTransaction(async tx => {
+  const sentAt = new Date().toISOString();
+  const queued = await db.runTransaction(async tx => {
     const current = await tx.get(status);
+    let receiptEvent;
     if (!["sending", "unknown"].includes(current.get("state"))) return;
+    if (receipt.state === "accepted" && "externalId" in receipt && action.type === "sendPrivate") {
+      const { account, providerId, text } = drafted;
+      const event = normalizedEvent.safeParse({
+        kind: "message", platform: "instagram", workspaceId: account.workspaceId, accountId: account.accountId,
+        externalEventId: digest("send-receipt:" + receipt.externalId), occurredAt: sentAt, visibility: "private",
+        identityId: providerId, threadId: providerId, messageId: receipt.externalId, text,
+        direction: "outgoing", messageType: "text", deliveryStatus: "sent", source: { ingestedVia: "sendReceipt" },
+      });
+      if (event.success) receiptEvent = await enqueueIntegrationEvent(tx, root, event.data, account.externalAccountId, account.connectionRevision ?? 0);
+    }
     tx.update(status, { state: receipt.state, resolveAfter: FieldValue.delete(), updatedAt: FieldValue.serverTimestamp(),
       ...("externalId" in receipt ? { providerMessageId: receipt.externalId } : {}) });
     if (receipt.state === "accepted" && action.type === "replyPublic") tx.update(drafted.resource, { replyStatus: "replied" });
+    return receiptEvent;
   });
+  if (queued) await processDueEvent(queued).catch(() => false);
   return receipt.state === "accepted" ? "Instagram accepted the reply."
     : receipt.state === "unknown" ? "Outcome unknown. Review Instagram before sending again." : "Instagram rejected the reply.";
 }

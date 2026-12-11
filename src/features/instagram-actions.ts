@@ -101,7 +101,7 @@ export async function subscribeInstagram(workspace: string, accountId: string) {
   const fields = [];
   if (account.enabledCapabilities.includes("receivePrivate")) fields.push("messages");
   if (!pilot && account.enabledCapabilities.includes("receivePrivate")) fields.push("messaging_seen");
-  if (!pilot && account.enabledCapabilities.includes("receiveComments")) fields.push("comments");
+  if ((!pilot || pilot.comment) && account.enabledCapabilities.includes("receiveComments")) fields.push("comments");
   if (!fields.length) throw Error("Webhook permissions are unavailable.");
   await runtime.client.api(instagramId.parse(account.externalAccountId) + "/subscribed_apps", await runtime.token(account),
     z.object({ success: z.literal(true) }), { subscribed_fields: fields.join(",") }, "POST");

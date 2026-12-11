@@ -16,6 +16,16 @@ async function destination(tx: Transaction, root: DocumentReference, event: Norm
     account.data.workspaceId === root.id && event.workspaceId === root.id && account.data.accountId === event.accountId &&
     (account.data.connectionRevision ?? 0) === connectionRevision && account.data.externalAccountId === externalAccount && account.data.platform === event.platform && !account.data.revokedAt && account.data.status === "connected" && (event.kind === "signal" || account.data.enabledCapabilities.includes(event.kind === "message" ? "receivePrivate" : "receiveComments"));
 }
+export async function enqueueIntegrationEvent(tx: Transaction, root: DocumentReference, event: NormalizedEvent, externalAccount: string, connectionRevision: number): Promise<DocumentReference | false> {
+  const ref = root.collection("integrationEvents").doc(eventKey(event));
+  const existing = await tx.get(ref);
+  if (!await destination(tx, root, event, externalAccount, connectionRevision)) return false;
+  if (!existing.exists) tx.create(ref, { event, externalAccount, connectionRevision, accountId: event.accountId,
+    platform: event.platform, kind: event.kind, schemaVersion: 1, state: "pending", attempts: 0, dueAt: 0,
+    receivedAt: FieldValue.serverTimestamp() });
+  return ref;
+}
+
 export async function ingestVerifiedBatch(db: Firestore, adapter: ChannelAdapter, raw: Uint8Array, headers: Headers,
   expected?: { workspace: string; accountId: string; revision: number }, enabledWorkspaces?: ReadonlySet<string>) {
   if (adapter.syntheticOnly && (process.env.FIRESTORE_EMULATOR_HOST !== "127.0.0.1:18080" ||
@@ -36,12 +46,8 @@ export async function ingestVerifiedBatch(db: Firestore, adapter: ChannelAdapter
     for (const item of events) {
       const event = normalizedEvent.parse(item);
       if (event.platform !== route.platform || event.accountId !== route.accountId || event.workspaceId !== route.workspaceId) throw Error("Invalid destination.");
-      const ref = root.collection("integrationEvents").doc(eventKey(event));
       await db.runTransaction(async tx => {
-        const exists = (await tx.get(ref)).exists;
-        if (!await destination(tx, root, event, externalAccount, route.connectionRevision)) throw Error("Destination unavailable.");
-        if (!exists) tx.create(ref, { event, externalAccount, connectionRevision: route.connectionRevision, accountId: event.accountId,
-          platform: event.platform, kind: event.kind, schemaVersion: 1, state: "pending", attempts: 0, dueAt: 0, receivedAt: FieldValue.serverTimestamp() });
+        if (!await enqueueIntegrationEvent(tx, root, event, externalAccount, route.connectionRevision)) throw Error("Destination unavailable.");
       });
     }
   }
@@ -55,13 +61,8 @@ export async function persistSynchronizedEvents(db: Firestore, account: { worksp
   for (const item of input) {
     const event = normalizedEvent.parse(item);
     if (event.platform !== account.platform || event.workspaceId !== account.workspaceId || event.accountId !== account.accountId) throw Error("Invalid destination.");
-    const ref = root.collection("integrationEvents").doc(eventKey(event));
     await db.runTransaction(async tx => {
-      const exists = (await tx.get(ref)).exists;
-      if (!await destination(tx, root, event, account.externalAccountId, account.connectionRevision ?? 0)) throw Error("Destination unavailable.");
-      if (!exists) tx.create(ref, { event, externalAccount: account.externalAccountId, connectionRevision: account.connectionRevision ?? 0,
-        accountId: event.accountId, platform: event.platform, kind: event.kind, schemaVersion: 1, state: "pending", attempts: 0, dueAt: 0,
-        receivedAt: FieldValue.serverTimestamp() });
+      if (!await enqueueIntegrationEvent(tx, root, event, account.externalAccountId, account.connectionRevision ?? 0)) throw Error("Destination unavailable.");
     });
   }
 }
@@ -122,7 +123,8 @@ export async function processDueEvent(ref: DocumentReference) {
         : root.collection("socialComments").doc(key("comment", event.kind === "comment" ? event.commentId : event.externalEventId));
       const oldRecord = await tx.get(recordRef);
       const oldThread = thread ? await tx.get(thread) : null;
-      const receipts = event.kind === "message" && event.platform === "instagram" && event.direction === "outgoing"
+      const receipts = event.kind === "message" && event.platform === "instagram" && event.direction === "outgoing" &&
+        !event.source?.ingestedVia
         ? await tx.get(root.collection("outgoingActions").where("providerMessageId", "==", event.messageId).limit(5)) : null;
       const newer = (old: unknown) => typeof old !== "string" || Date.parse(event.occurredAt) >= Date.parse(old);
       if (!existing.exists) {
@@ -144,9 +146,9 @@ export async function processDueEvent(ref: DocumentReference) {
         }, { merge: true });
       }
       if (!oldRecord.get("deleted") && thread && event.kind === "message" && event.direction === "incoming" &&
-        newer(oldThread?.get("lastInboundAt")) && (!oldRecord.exists || oldThread?.exists)) {
+        event.source?.ingestedVia !== "history" && newer(oldThread?.get("lastInboundAt")) && (!oldRecord.exists || oldThread?.exists)) {
         tx.set(thread, { lastInboundAt: event.occurredAt,
-          ...(oldRecord.exists || event.source?.ingestedVia === "history" ? {} : { unread: FieldValue.increment(1) }) }, { merge: true });
+          ...(oldRecord.exists ? {} : { unread: FieldValue.increment(1) }) }, { merge: true });
       }
       const providerCreatedAt = event.kind === "comment" && event.source?.timestampKind === "creation" ? event.occurredAt : oldRecord.get("providerCreatedAt");
       if (!oldRecord.get("deleted") && newer(oldRecord.get("occurredAt"))) tx.set(recordRef, { ...event,

@@ -13,3 +13,7 @@ Sign into the CRM through the approved HTTPS origin, select Embro, open Integrat
 The new app offers Unified Login. Its managing portfolio is Shivansh Embro and the portfolio owns the professional Instagram account. Use the configuration already created in the dashboard. Verify the requested assets and permissions in Preview. Use `instagram_basic`, `instagram_manage_messages` and `instagram_manage_comments` for this pilot. Publishing and advertising are outside scope. Share only the intended professional account during authorization.
 
 Register the exact `https://<approved-host>/api/integrations/instagram/callback` URL after a stable, owner-approved HTTPS origin is ready. Use the Meta app credentials, existing Unified Login configuration ID and Graph API v27.0 in the private runtime configuration. [Meta setup](https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-unified-login/get-started)
+
+## Phase 3A.1 live preflight
+
+The existing Embro Unified Login app and v27.0 grant passed the profile and credential checks. Meta reported the `messages` subscription during the controlled DM test. Before enabling the `comments` field, confirm the approved Reel belongs to the authorized account and restrict the local callback to the approved tester and exact comment. Keep the existing callback and redirect while the temporary hostname is healthy. If it changes, register the new OAuth redirect and verify the new Webhook Callback URL in the same Meta app.

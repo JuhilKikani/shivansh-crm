@@ -31,12 +31,20 @@ function timestamp(value?: number) {
   return new Date(epoch).toISOString();
 }
 
-type InboundPilot = { accountId: string; message: string };
+const commentPilot = z.object({
+  mediaId: instagramId,
+  username: z.string().regex(/^[a-z0-9._]{1,30}$/),
+  text: z.string().trim().min(1).max(500),
+});
+type InboundPilot = { accountId: string; message: string; comment?: z.infer<typeof commentPilot> };
 export function instagramInboundPilot(env: NodeJS.ProcessEnv = process.env): InboundPilot | undefined {
   if (env.CRM_INSTAGRAM_INBOUND_PILOT !== "true") return undefined;
   const accountId = instagramId.parse(env.INSTAGRAM_INBOUND_TEST_ACCOUNT);
   const message = z.string().regex(/^Shivansh CRM inbound test [a-f0-9]{16}$/).parse(env.INSTAGRAM_INBOUND_TEST_TEXT);
-  return { accountId, message };
+  const fields = { mediaId: env.INSTAGRAM_INBOUND_TEST_COMMENT_MEDIA, username: env.INSTAGRAM_INBOUND_TEST_COMMENT_USERNAME,
+    text: env.INSTAGRAM_INBOUND_TEST_COMMENT_TEXT };
+  const comment = Object.values(fields).some(value => value !== undefined) ? commentPilot.parse(fields) : undefined;
+  return { accountId, message, comment };
 }
 
 export function instagramWebhooks(secret: string, pilot?: InboundPilot): ChannelAdapter {
@@ -92,7 +100,11 @@ export function instagramWebhooks(secret: string, pilot?: InboundPilot): Channel
       }
       if (!pilot) return events;
       if (account.externalAccountId !== pilot.accountId) return [];
-      return events.filter(event => event.kind === "message" && event.direction === "incoming" && event.text === pilot.message);
+      return events.filter(event => {
+        if (event.kind === "message") return event.direction === "incoming" && event.text === pilot.message;
+        return event.kind === "comment" && pilot.comment !== undefined && event.mediaId === pilot.comment.mediaId &&
+          event.username?.toLowerCase() === pilot.comment.username && event.text === pilot.comment.text;
+      });
     },
   };
 }

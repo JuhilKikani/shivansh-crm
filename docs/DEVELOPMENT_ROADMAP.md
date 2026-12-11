@@ -38,3 +38,7 @@ Phase 3 builds and tests the shared engine locally. The dedicated [implementatio
 ## Phase 3A verification and activation
 
 Local Instagram work proceeds against the approved Phase 3 baseline. Controlled live verification starts with Embro, then Blanks after the first-account checks and owner approval. Stable public HTTPS, access level, owner approvals and privacy requirements are tracked in the [Phase 3A report](PHASE_3A_IMPLEMENTATION_REPORT.md).
+
+## Phase 3A.1 controlled live acceptance
+
+Embro's controlled outbound DM passed. Complete the remaining Embro checks, then obtain approval for the independent Blanks connection and verify two-account isolation. See the [live activation report](PHASE_3A_1_LIVE_ACTIVATION_REPORT.md) for evidence and open gates before Phase 3B.

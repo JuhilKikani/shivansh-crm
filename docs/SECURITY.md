@@ -47,3 +47,7 @@ Verify raw signature and registered account ownership before persisting a normal
 ## Instagram Phase 3A
 
 Use a session-bound, single-use login state and encrypted draft, with active-admin confirmation at account claim. Validate signed webhook bodies and resolve workspace through registered account ownership. Keep provider secrets, raw payloads and OAuth query strings out of operational logs. Keep the local worker endpoint private and restrict controlled sends to approved recipients. See [Instagram authorization](INSTAGRAM_OAUTH.md) and [local runtime](INSTAGRAM_LOCAL_RUNTIME.md).
+
+## Phase 3A.1 Instagram replies
+
+The provider receipt and message projection job are committed together after Meta accepts a DM. The worker verifies account revision during projection. Provider message identity deduplicates the projected message when a webhook echo follows. Historical messages are excluded from the reply-window timestamp. Ambiguous provider outcomes keep their original action state for manual review.

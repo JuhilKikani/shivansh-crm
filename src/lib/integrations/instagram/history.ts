@@ -45,7 +45,7 @@ export async function instagramHistory(client: ReturnType<typeof instagramClient
         if (!outgoing && item.to.data[0].id !== remoteId) continue;
         const peer = outgoing ? item.to.data[0] : item.from;
         if (peer.id === remoteId) continue;
-        events.push(normalizedEvent.parse({ ...scope, kind: "message", visibility: "private", externalEventId: digest("message:" + item.id),
+        events.push(normalizedEvent.parse({ ...scope, kind: "message", visibility: "private", externalEventId: digest("history:message:" + item.id),
           identityId: peer.id, ...(peer.username ? { username: peer.username } : {}), threadId: peer.id, messageId: item.id,
           messageType: item.attachments?.data.length ? "attachment" : "text", direction: outgoing ? "outgoing" : "incoming",
           text: item.message ?? "", occurredAt: new Date(item.created_time).toISOString(), source: { providerThread: target.id, ingestedVia: "history" } }));
